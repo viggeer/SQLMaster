@@ -11,6 +11,7 @@ export default [
         console: 'readonly',
         describe: 'readonly',
         expect: 'readonly',
+        fetch: 'readonly',
         process: 'readonly',
         test: 'readonly'
       }

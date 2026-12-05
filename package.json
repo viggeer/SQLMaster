@@ -12,6 +12,8 @@
     "db:schema": "node scripts/db-schema.js",
     "db:reset": "node scripts/db-schema.js reset",
     "datasets:apply": "node scripts/datasets-apply.js",
+    "dev": "node --watch backend/src/server.js",
+    "start": "node backend/src/server.js",
     "lint": "eslint . --max-warnings=0",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand --passWithNoTests"
   },
@@ -20,7 +22,11 @@
     "jest": "^30.2.0"
   },
   "dependencies": {
+    "express": "^5.3.0",
     "mysql2": "^3.26.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "sequelize": "^6.37.8",
     "zod": "^4.6.7"
   }
 }
