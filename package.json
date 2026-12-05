@@ -11,6 +11,7 @@
     "db:accounts": "node scripts/db-accounts.js",
     "db:schema": "node scripts/db-schema.js",
     "db:reset": "node scripts/db-schema.js reset",
+    "datasets:apply": "node scripts/datasets-apply.js",
     "lint": "eslint . --max-warnings=0",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand --passWithNoTests"
   },
