@@ -6,7 +6,13 @@ export default [
     files: ['**/*.js'],
     languageOptions: {
       ecmaVersion: 2024,
-      sourceType: 'module'
+      sourceType: 'module',
+      globals: {
+        describe: 'readonly',
+        expect: 'readonly',
+        process: 'readonly',
+        test: 'readonly'
+      }
     },
     rules: {
       'no-undef': 'error',
