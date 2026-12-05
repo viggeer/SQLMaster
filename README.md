@@ -28,7 +28,7 @@ npm run seed:admin
 | --- | --- |
 | `npm run db:accounts` | Создать учётные записи MySQL и выдать права. |
 | `npm run db:schema` | Создать схему `sqlmaster`. |
-| `npm run db:reset` | Пересоздать схему приложения в окружении разработки. |
+| `npm run db:reset` | Пересоздать схему приложения только в окружении `development`. |
 | `npm run db:backup` | Создать резервную копию `sqlmaster`. |
 | `npm run datasets:apply -- <code>` | Применить учебный набор данных. |
 | `npm run seed:admin` | Создать или обновить администратора. |
