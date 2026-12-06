@@ -8,3 +8,5 @@ backend/logs/
 npm-debug.log*
 CLAUDE.md
 CLAUDE.md
+references/
+frontend/dist/

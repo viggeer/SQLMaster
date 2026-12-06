@@ -1,0 +1,96 @@
+import { ChevronDown, KeyRound, Link2, Table2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { BackButton, Layout, PageTitle, PublicHeader } from '../components/Layout';
+import { ResultTable, SqlWorkspace } from '../components/SqlWorkspace';
+import { demoRows, schema, tasks, topics } from '../mockData';
+import styles from './Pages.module.css';
+
+const topicProgress = (topic) => Math.round(topic.completed / topic.total * 100);
+
+export function HomePage() {
+  const navigate = useNavigate();
+
+  return <>
+    <PublicHeader />
+    <main>
+      <section className={styles.homeHero}>
+        <div className={styles.heroInner}>
+          <div className={styles.heroCopy}>
+            <p className={styles.promo}>Практический курс для начинающих</p>
+            <h1>Научитесь писать <em>SQL-запросы</em> на практике</h1>
+            <p>Разбирайте основы на живых примерах, решайте задачи с проверкой результата и экспериментируйте в песочнице.</p>
+            <div className={styles.heroButtons}><button className="button primary" onClick={() => navigate('/register')}>Начать обучение <span>→</span></button><button className="button ghost" onClick={() => navigate('/materials/1')}>Посмотреть демо</button></div>
+          </div>
+          <div className={styles.queryPreview}>
+            <div className={styles.previewTop}><div><i /><i /><i /></div><span>shop · query.sql</span><b>⌘ ↵</b></div>
+            <pre><code><span>SELECT</span> name, price{`\n`}<span>FROM</span> products{`\n`}<span>WHERE</span> is_active = <b>1</b>{`\n`}<span>ORDER BY</span> price;</code></pre>
+            <div className={styles.previewResult}><div><b>Результат</b><span>3 строки</span><i>✓</i></div><ResultTable rows={demoRows} /></div>
+          </div>
+        </div>
+      </section>
+      <section className={styles.homeSection} id="about">
+        <div className={styles.sectionIntro}><p className="eyebrow">Как устроено обучение</p><h2>Меньше теории — больше запросов</h2><p>Каждый следующий шаг сразу закрепляется практикой в браузере.</p></div>
+        <div className={styles.featureGrid}>
+          <article><span>01</span><h3>Читайте</h3><p>Короткие материалы объясняют одну идею за раз — с понятными примерами.</p></article>
+          <article><span>02</span><h3>Пробуйте</h3><p>Меняйте запросы и сразу смотрите, как меняется результат.</p></article>
+          <article><span>03</span><h3>Решайте</h3><p>Задачи проверяют получившиеся данные, а не шаблонный текст.</p></article>
+          <article><span>04</span><h3>Возвращайтесь</h3><p>Прогресс сохраняется в личном кабинете и помогает продолжить с нужного места.</p></article>
+        </div>
+      </section>
+      <section className={styles.programSection} id="course">
+        <div><p className="eyebrow">Программа курса</p><h2>От первого SELECT к уверенной работе с данными</h2><p>Материалы и практика идут последовательно: сначала выбираете данные, затем фильтруете, сортируете и считаете итоговые значения.</p><button className="button secondary" onClick={() => navigate('/topics')}>Открыть программу →</button></div>
+        <ol className={styles.programList}>{topics.map((topic) => <li key={topic.id}><span>{String(topic.id).padStart(2, '0')}</span><div><b>{topic.title}</b><small>{topic.description}</small></div><i>→</i></li>)}</ol>
+      </section>
+      <section className={styles.homeCta} id="practice"><div><p className="eyebrow">Начните сегодня</p><h2>Первый запрос — уже в браузере</h2><p>Ничего не нужно устанавливать. Откройте урок или сразу попробуйте песочницу.</p></div><button className="button" onClick={() => navigate('/register')}>Перейти к курсу →</button></section>
+      <footer className={styles.homeFooter}><img src="/images/favicon.svg" alt="SQLMaster" /><span>Практическая платформа для изучения SQL</span><span>© SQLMaster</span></footer>
+    </main>
+  </>;
+}
+
+export function AuthPage({ register = false }) {
+  const [done, setDone] = useState(false); const navigate = useNavigate();
+  return <div className={styles.authPage}><Link className={styles.authLogo} to="/"><img src="/images/favicon.svg" alt="SQLMaster" /></Link><section className={styles.authCard}><p className="eyebrow">{register ? 'Первый шаг' : 'С возвращением'}</p><h1>{register ? 'Создайте аккаунт' : 'Войдите в SQLMaster'}</h1><p className="muted">{register ? 'Сохраняйте решения и отслеживайте свой прогресс.' : 'Продолжите обучение с того места, где остановились.'}</p>{done ? <div className={styles.formSuccess}>✓ Готово! В прототипе аккаунт не создаётся.<button className="button primary" onClick={() => navigate('/topics')}>Перейти к курсу</button></div> : <form onSubmit={(event) => { event.preventDefault(); setDone(true); }}>{register && <label>Имя пользователя<input required placeholder="anna_sql" /></label>}<label>Электронная почта<input required type="email" placeholder="you@example.ru" /></label><label>Пароль<input required type="password" minLength="8" placeholder="Не менее 8 символов" /></label><button className="button primary" type="submit">{register ? 'Создать аккаунт' : 'Войти'} →</button></form>}<p className={styles.switch}>{register ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'} <Link to={register ? '/login' : '/register'}>{register ? 'Войти' : 'Зарегистрироваться'}</Link></p></section></div>;
+}
+
+export function TopicsPage() {
+  const complete = Math.round(topics.reduce((sum, topic) => sum + topic.completed, 0) / topics.reduce((sum, topic) => sum + topic.total, 0) * 100);
+  return <Layout><PageTitle eyebrow="Курс SQL с нуля" title="Курс «SQL с нуля»" text="Последовательные темы, практика после каждого шага и ясный прогресс." meta={<div className={styles.headerProgress}><span>Общий прогресс</span><b>{complete}%</b><div className="progress"><span style={{ width: `${complete}%` }} /></div></div>} /><div className={styles.coursePage}><Link className={styles.continueCard} to="/topics/2"><span>Продолжить обучение</span><div><b>Фильтрация и сортировка</b><small>Следующий материал: условия WHERE и логические операторы</small></div><i>→</i></Link><div className={styles.courseGrid}>{topics.map((topic) => <Link className={styles.courseCard} to={`/topics/${topic.id}`} key={topic.id}><div className={styles.cardMeta}><span>ТЕМА {String(topic.id).padStart(2, '0')}</span><b className={topic.completed === topic.total ? styles.done : ''}>{topic.completed === topic.total ? 'Пройдено' : topic.completed ? 'В процессе' : 'Не начато'}</b></div><h2>{topic.title}</h2><p>{topic.description}</p><div className={styles.courseCardFooter}><span>{topic.total} заданий</span><span>{topic.completed}/{topic.total}</span></div><div className="progress"><span style={{ width: `${topicProgress(topic)}%` }} /></div></Link>)}</div></div></Layout>;
+}
+
+export function TopicPage() { return <Layout><PageTitle eyebrow="Тема 2 из 4" title="Фильтрация и сортировка" text="Научитесь находить нужные строки и представлять их в правильном порядке." /><div className={styles.detailNavigation}><BackButton fallback="/topics" /><span /></div><div className={styles.topicPage}><section className={styles.contentList}><h2>Материалы</h2><Link className={styles.lesson} to="/materials/1"><span>01</span><div><b>Условия WHERE и логические операторы</b><p>Как отобрать данные по одному или нескольким условиям.</p></div><small>12 мин</small></Link><div className={styles.lesson}><span>02</span><div><b>Сортировка, LIMIT и работа с NULL</b><p>Управляем порядком строк и размером результата.</p></div><small>15 мин</small></div></section><section className={styles.contentList}><h2>Практика</h2>{tasks.slice(1).map((task) => <Link className={styles.taskLine} to={`/tasks/${task.id}`} key={task.id}><span className={`tag ${task.level === 'Средний' ? 'warning' : ''}`}>{task.level}</span><b>{task.title}</b><i>→</i></Link>)}</section></div></Layout>; }
+
+export function MaterialPage() { return <Layout><div className={styles.detailNavigation}><BackButton fallback="/topics/2" /><nav className={styles.breadcrumbs} aria-label="Хлебные крошки"><Link to="/topics">Курс</Link><span>/</span><Link to="/topics/2">Фильтрация и сортировка</Link><span>/</span><b>Условия WHERE</b></nav></div><div className={styles.materialLayout}><article className={styles.article}><p className="eyebrow">Тема 2 · материал 1</p><h1>Условия WHERE и логические операторы</h1><p className="lead">Оператор <code>WHERE</code> оставляет в результате только строки, которые соответствуют условию.</p><h2>Начните с простого</h2><p>Например, выведем товары, которые есть в наличии. Условие ставится после имени таблицы.</p><SqlWorkspace initialSql={'SELECT name, price\nFROM products\nWHERE is_active = 1;'} rows={demoRows} /><h2>Объединяйте условия</h2><p>Операторы <code>AND</code>, <code>OR</code> и <code>NOT</code> помогают точнее описать выборку.</p><div className={styles.tip}><b>Подсказка</b><p>Если значение отсутствует, проверяйте его через <code>IS NULL</code>, а не через знак равенства.</p></div></article><aside className={styles.materialNav}><b>В этой теме</b><a className={styles.active}>Условия WHERE и логические операторы</a><a>Сортировка, LIMIT и работа с NULL</a><hr /><Link to="/tasks/2" state={{ fallback: '/materials/1' }}>Перейти к практике →</Link></aside></div></Layout>; }
+
+export function TasksPage() {
+  const [query, setQuery] = useState(''); const [level, setLevel] = useState('Все'); const [status, setStatus] = useState('Все'); const [topic, setTopic] = useState('Все темы');
+  const shown = useMemo(() => tasks.filter((task) => (level === 'Все' || task.level === level) && (status === 'Все' || task.status === status) && (topic === 'Все темы' || task.topic === topic) && task.title.toLowerCase().includes(query.toLowerCase())), [query, level, status, topic]);
+  return <Layout><PageTitle eyebrow="Практика" title="Задания" text="Решайте задачи в своём темпе. Мы проверим результат запроса и сохраним каждую попытку." /><div className={styles.tasksPage}><div className={styles.taskFilters}><label className={styles.search}>⌕<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти задание" /></label><div className={styles.segmented}>{['Все', 'Начальный', 'Средний'].map((value) => <button key={value} onClick={() => setLevel(value)} className={level === value ? styles.selected : ''}>{value}</button>)}</div><div className={styles.segmented}>{['Все', 'Не решено', 'Решено'].map((value) => <button key={value} onClick={() => setStatus(value)} className={status === value ? styles.selected : ''}>{value}</button>)}</div><select value={topic} onChange={(event) => setTopic(event.target.value)}><option>Все темы</option>{topics.map((item) => <option key={item.id}>{item.title}</option>)}</select></div><section className={styles.taskTable}><div className={styles.tableHead}><span /><span>ID</span><span>Задание</span><span>Тема</span><span>Уровень</span><span>Решения</span></div>{shown.map((task) => <Link to={`/tasks/${task.id}`} className={styles.taskRow} key={task.id}><i className={task.status === 'Решено' ? styles.rowDone : ''}>{task.status === 'Решено' ? '✓' : '○'}</i><span className={styles.taskId}>{String(task.id).padStart(2, '0')}</span><b>{task.title}<small>{task.status}</small></b><span>{task.topic}</span><em className={`tag ${task.level === 'Средний' ? 'warning' : ''}`}>{task.level}</em><span>{task.id * 3 + 4}</span></Link>)}{shown.length === 0 && <p className={styles.empty}>По выбранным фильтрам заданий не найдено.</p>}</section></div></Layout>;
+}
+
+export function TaskPage() { const { id } = useParams(); const location = useLocation(); const task = tasks.find((item) => item.id === Number(id)) ?? tasks[1]; const fallback = location.state?.fallback ?? '/tasks'; return <Layout><div className={styles.detailNavigation}><BackButton fallback={fallback} /><nav className={styles.breadcrumbs} aria-label="Хлебные крошки"><Link to="/tasks">Задания</Link><span>/</span><Link to="/topics/2">{task.topic}</Link><span>/</span><b>{task.title}</b></nav></div><div className={styles.taskDetail}><section><span className="tag warning">{task.level}</span><h1>{task.title}</h1><p className="lead">{task.description}</p><div className={styles.expected}><b>Ожидаемый результат</b><p>Запрос должен вернуть нужные столбцы. Порядок строк не важен.</p><span>2–60 строк</span></div><SqlWorkspace initialSql={task.sql} rows={task.expected} columns={['name', 'price']} checkable /></section><SchemaPanel /></div></Layout>; }
+
+function SchemaPanel({ compact = false }) {
+  return <aside className={`${styles.schema} ${compact ? styles.compactSchema : ''}`}><div className={styles.schemaTitle}><b>{compact ? 'shop' : 'Схема данных'}</b>{compact && <span>База данных</span>}</div>{schema.map((table) => <details key={table.name} open={table.name === 'products'}><summary><ChevronDown size={14} strokeWidth={2} /><Table2 size={14} strokeWidth={2} />{table.name}</summary><div className={styles.fields}>{table.fields.map((field) => {
+    const [name, type, marker] = field.split(' ');
+    return <p key={field}>{marker === 'PK' ? <KeyRound className={styles.primaryKey} size={13} strokeWidth={2} aria-label="Первичный ключ" /> : marker === 'FK' ? <Link2 className={styles.foreignKey} size={13} strokeWidth={2} aria-label="Внешний ключ" /> : <i aria-hidden="true" />}<span>{name}</span><em>{type}</em></p>;
+  })}</div></details>)}</aside>;
+}
+
+export function SandboxPage() { const [reset, setReset] = useState(false); return <Layout workspace><div className={styles.sandboxPage}><SchemaPanel compact /><section className={styles.sandboxWork}><div className={styles.sandboxToolbar}><div><b>query.sql</b><span>shop</span></div><button className="button ghost" onClick={() => setReset(true)}>↺ Сбросить данные</button></div>{reset && <div className={styles.resetNote}>✓ Копия данных восстановлена. Можно начинать новый эксперимент.</div>}<SqlWorkspace initialSql={'SELECT p.name, p.price\nFROM products p\nORDER BY p.price DESC\nLIMIT 3;'} rows={demoRows} /></section></div></Layout>; }
+
+export function CabinetPage() {
+  const activity = [2, 4, 1, 5, 3, 6, 2];
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(false);
+  const saveProfile = (event) => { event.preventDefault(); setProfileSaved(true); setProfileOpen(false); };
+
+  return <Layout><PageTitle eyebrow="Личный кабинет" title="Кабинет" text="Ваш прогресс обучения и последние попытки." /><div className={styles.cabinetPage}>
+    <section className={styles.profileSummary}><b>АК</b><div><h2>Анна К.</h2><p>Студент · учится SQL на практике</p></div><button className="button ghost" onClick={() => { setProfileOpen((open) => !open); setProfileSaved(false); }} aria-expanded={profileOpen}>{profileOpen ? 'Закрыть настройки' : 'Настроить профиль'}</button></section>
+    {profileOpen && <form className={styles.profileForm} onSubmit={saveProfile}><div><h2>Настройки профиля</h2><p>Изменения сохраняются только в mock-прототипе.</p></div><label>Имя пользователя<input defaultValue="anna_sql" required /></label><label>Электронная почта<input defaultValue="anna@example.ru" type="email" required /></label><div><button className="button primary" type="submit">Сохранить изменения</button><button className="button text" type="button" onClick={() => setProfileOpen(false)}>Отмена</button></div></form>}
+    {profileSaved && <p className={styles.profileSaved}>✓ Настройки профиля сохранены в прототипе.</p>}
+    <section className={styles.statGrid}><article><span>Решено задач</span><b>7</b><small>из {tasks.length} в прототипе</small></article><article><span>Пройдено тем</span><b>1</b><small>из {topics.length}</small></article><article><span>Текущая серия</span><b>3 дня</b><small>продолжайте сегодня</small></article><article><span>Всего попыток</span><b>12</b><small>за всё время</small></article></section>
+    <section className={styles.dashboardGrid}><article className={styles.activityCard}><div><h2>Активность</h2><span>Последние 7 дней</span></div><div className={styles.activityBars} aria-label="Количество учебных действий по дням">{activity.map((value, index) => <div key={index}><span style={{ height: `${value / 6 * 100}%` }} title={`${value} действий`} /><small>{['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][index]}</small></div>)}</div></article><article className={styles.topicProgress}><div><h2>Прогресс по темам</h2><Link to="/topics">Все темы →</Link></div>{topics.map((topic) => <div key={topic.id}><span>{topic.title}</span><b>{topicProgress(topic)}%</b><div className="progress"><span style={{ width: `${topicProgress(topic)}%` }} /></div></div>)}</article></section>
+    <section className={styles.historyCard}><div><h2>Последние попытки</h2><Link to="/tasks">Все задания →</Link></div><div className={styles.historyHead}><span>Задание</span><span>Результат</span><span>Время</span></div><div className={styles.historyRow}><b>Каталог активных товаров</b><span className="tag success">✓ Верно</span><span>сегодня, 12:14</span></div><div className={styles.historyRow}><b>Первые пять клиентов</b><span className="tag success">✓ Верно</span><span>вчера, 18:40</span></div></section>
+  </div></Layout>;
+}

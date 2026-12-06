@@ -1,6 +1,6 @@
 export default [
   {
-    ignores: ['node_modules/', 'coverage/', 'backend/logs/']
+    ignores: ['node_modules/', 'coverage/', 'backend/logs/', 'frontend/dist/']
   },
   {
     files: ['**/*.js'],
