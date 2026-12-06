@@ -3,7 +3,7 @@ import express from 'express';
 import pinoHttp from 'pino-http';
 
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
-import { createExecutionRateLimiter } from './middleware/rate-limit.js';
+import { createExecutionRateLimiter, executionGuestKey, executionUserKey } from './middleware/rate-limit.js';
 import { createAuthRouter } from './routes/auth-routes.js';
 import { createContentRouter } from './routes/content-routes.js';
 import { createDatasetRouter } from './routes/dataset-routes.js';
@@ -34,8 +34,8 @@ export function createApp({ logger, sequelize, config, models, datasetService, t
   if (config && models) {
     app.use('/api/auth', createAuthRouter({ config, models }));
     app.use('/api/users', createUserRouter({ config, models }));
-    const userExecutionRateLimiter = createExecutionRateLimiter((request) => `user:${request.user.id}`);
-    const guestExecutionRateLimiter = createExecutionRateLimiter((request) => `ip:${request.ip}`, 20);
+    const userExecutionRateLimiter = createExecutionRateLimiter(executionUserKey);
+    const guestExecutionRateLimiter = createExecutionRateLimiter(executionGuestKey, 20);
     const materialExecutionRateLimiter = (request, response, next) => (
       request.user ? userExecutionRateLimiter(request, response, next) : guestExecutionRateLimiter(request, response, next)
     );

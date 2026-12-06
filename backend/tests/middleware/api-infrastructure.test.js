@@ -5,7 +5,7 @@ import pino from 'pino';
 
 import { createApp } from '../../src/app.js';
 import { errorHandler } from '../../src/middleware/errors.js';
-import { createLoginRateLimiter } from '../../src/middleware/rate-limit.js';
+import { createLoginRateLimiter, executionGuestKey, executionUserKey } from '../../src/middleware/rate-limit.js';
 
 async function request(app, path) {
   const server = createServer(app);
@@ -63,5 +63,17 @@ describe('login rate limit', () => {
     } finally {
       await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }
+  });
+});
+
+describe('execution rate limit keys', () => {
+  test('разделяет пользователей независимо от IPv4-адреса', () => {
+    expect(executionUserKey({ user: { id: 7 }, ip: '192.0.2.10' })).toBe('user:7');
+    expect(executionUserKey({ user: { id: 8 }, ip: '192.0.2.10' })).toBe('user:8');
+  });
+
+  test('нормализует IPv4 и IPv6-адреса через ipKeyGenerator', () => {
+    expect(executionGuestKey({ ip: '192.0.2.10' })).toBe('ip:192.0.2.10');
+    expect(executionGuestKey({ ip: '2001:db8:1234:5678::1' })).toBe('ip:2001:db8:1234:5600::/56');
   });
 });

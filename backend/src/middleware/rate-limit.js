@@ -1,4 +1,4 @@
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 import { ApiError } from './errors.js';
 
@@ -14,6 +14,14 @@ export function createLoginRateLimiter() {
     legacyHeaders: false,
     handler: limitHandler
   });
+}
+
+export function executionUserKey(request) {
+  return `user:${request.user.id}`;
+}
+
+export function executionGuestKey(request) {
+  return `ip:${ipKeyGenerator(request.ip)}`;
 }
 
 export function createExecutionRateLimiter(keyGenerator, limit = 30) {
