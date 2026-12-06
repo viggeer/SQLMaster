@@ -69,7 +69,16 @@ describe('T5: свойства набора shop', () => {
         (SELECT COUNT(*) FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.unit_price <> p.price) AS historicalPrices,
         (SELECT COUNT(*) FROM products WHERE price BETWEEN 150 AND 150000) AS pricedProducts,
         (SELECT COUNT(DISTINCT rating) FROM reviews) AS ratingValues,
-        (SELECT COUNT(*) FROM (SELECT product_id FROM reviews GROUP BY product_id HAVING COUNT(*) >= 3) AS groupedReviews) AS reviewedProducts
+        (SELECT COUNT(*) FROM (SELECT product_id FROM reviews GROUP BY product_id HAVING COUNT(*) >= 3) AS groupedReviews) AS reviewedProducts,
+        (SELECT COUNT(*) FROM categories WHERE parent_id IS NULL) AS rootCategories,
+        (SELECT COUNT(*) FROM categories WHERE parent_id IS NOT NULL) AS childCategories,
+        (SELECT COUNT(*) FROM employees e JOIN employees m ON m.id = e.manager_id JOIN employees topManager ON topManager.id = m.manager_id) AS thirdLevelEmployees,
+        (SELECT COUNT(DISTINCT city) FROM customers WHERE city IS NOT NULL) AS distinctCities,
+        (SELECT COUNT(*) FROM (SELECT city FROM customers WHERE city IS NOT NULL GROUP BY city HAVING COUNT(*) >= 2) AS repeatedCities) AS repeatedCities,
+        (SELECT DATE_FORMAT(MIN(order_date), '%Y-%m-%d') FROM orders) AS firstOrderDate,
+        (SELECT DATE_FORMAT(MAX(order_date), '%Y-%m-%d') FROM orders) AS lastOrderDate,
+        (SELECT MIN(price) FROM products) AS minimumPrice,
+        (SELECT MAX(price) FROM products) AS maximumPrice
     `);
     expect(properties[0]).toMatchObject({
       nullCities: expect.any(Number), nullBirthDates: expect.any(Number), nullSuppliers: expect.any(Number), nullEmployees: expect.any(Number), nullComments: expect.any(Number),
@@ -86,6 +95,15 @@ describe('T5: свойства набора shop', () => {
     expect(properties[0].emptyChildCategories).toBeGreaterThanOrEqual(1);
     expect(properties[0].historicalPrices).toBeGreaterThanOrEqual(40);
     expect(properties[0].reviewedProducts).toBeGreaterThanOrEqual(10);
+    expect(properties[0].rootCategories).toBe(3);
+    expect(properties[0].childCategories).toBe(9);
+    expect(properties[0].thirdLevelEmployees).toBeGreaterThan(0);
+    expect(properties[0].distinctCities).toBeGreaterThanOrEqual(8);
+    expect(properties[0].repeatedCities).toBe(properties[0].distinctCities);
+    expect(properties[0].firstOrderDate >= '2025-01-01').toBe(true);
+    expect(properties[0].lastOrderDate <= '2026-06-30').toBe(true);
+    expect(Number(properties[0].minimumPrice)).toBeGreaterThanOrEqual(150);
+    expect(Number(properties[0].maximumPrice)).toBeLessThanOrEqual(150000);
 
     const [orphanRows] = await datasetConnection.query(`
       SELECT
