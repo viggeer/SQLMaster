@@ -87,6 +87,36 @@ describe('sandbox and material execution API', () => {
     }
   });
 
+  test('ограничивает частоту выполнения SQL для пользователя', async () => {
+    const server = await start({
+      sandboxService: { list: async () => [], run: async () => ({}), reset: async () => ({}) },
+      materialRunService: { run: async () => ({}) }
+    });
+    const { port } = server.address();
+
+    try {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        const response = await fetch(`http://127.0.0.1:${port}/api/sandbox/1/run`, {
+          method: 'POST',
+          headers: { cookie: sessionCookie(), 'content-type': 'application/json' },
+          body: JSON.stringify({ sql: 'SELECT 1' })
+        });
+        expect(response.status).toBe(200);
+      }
+      const limited = await fetch(`http://127.0.0.1:${port}/api/sandbox/1/run`, {
+        method: 'POST',
+        headers: { cookie: sessionCookie(), 'content-type': 'application/json' },
+        body: JSON.stringify({ sql: 'SELECT 1' })
+      });
+      expect(limited.status).toBe(429);
+      await expect(limited.json()).resolves.toEqual({
+        error: { code: 'RATE_LIMITED', message: 'Слишком много запросов. Попробуйте позже.' }
+      });
+    } finally {
+      await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    }
+  });
+
   test('даёт гостю выполнить SELECT демо и отклоняет изменение без входа', async () => {
     const calls = [];
     const server = await start({

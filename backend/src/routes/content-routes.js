@@ -7,7 +7,7 @@ import { ContentService } from '../services/content-service.js';
 
 const submission = z.object({ sql: z.string().trim().min(1).max(5000) });
 
-export function createContentRouter({ config, models, materialRunService }) {
+export function createContentRouter({ config, models, materialRunService, executionRateLimiter }) {
   const router = Router();
   const contentService = new ContentService(models);
   const controller = createContentController({
@@ -27,7 +27,7 @@ export function createContentRouter({ config, models, materialRunService }) {
   router.get('/materials/search', optional, controller.search);
   router.get('/materials/:id', optional, controller.material);
   if (materialRunService) {
-    router.post('/materials/:id/run', optional, validateBody(submission), controller.run);
+    router.post('/materials/:id/run', optional, executionRateLimiter, validateBody(submission), controller.run);
   }
 
   return router;

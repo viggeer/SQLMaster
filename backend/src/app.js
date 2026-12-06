@@ -3,6 +3,7 @@ import express from 'express';
 import pinoHttp from 'pino-http';
 
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { createExecutionRateLimiter } from './middleware/rate-limit.js';
 import { createAuthRouter } from './routes/auth-routes.js';
 import { createContentRouter } from './routes/content-routes.js';
 import { createDatasetRouter } from './routes/dataset-routes.js';
@@ -33,6 +34,11 @@ export function createApp({ logger, sequelize, config, models, datasetService, t
   if (config && models) {
     app.use('/api/auth', createAuthRouter({ config, models }));
     app.use('/api/users', createUserRouter({ config, models }));
+    const userExecutionRateLimiter = createExecutionRateLimiter((request) => `user:${request.user.id}`);
+    const guestExecutionRateLimiter = createExecutionRateLimiter((request) => `ip:${request.ip}`, 20);
+    const materialExecutionRateLimiter = (request, response, next) => (
+      request.user ? userExecutionRateLimiter(request, response, next) : guestExecutionRateLimiter(request, response, next)
+    );
     const progress = progressService ?? new ProgressService(models);
     app.use('/api', createProgressRouter({ config, models, progressService: progress }));
     if (config.database) {
@@ -55,8 +61,8 @@ export function createApp({ logger, sequelize, config, models, datasetService, t
           sqlGuard,
           sqlExecutor
         });
-        app.use('/api', createContentRouter({ config, models, materialRunService: materialRunner }));
-        app.use('/api', createSandboxRouter({ config, models, sandboxService: sandboxes }));
+        app.use('/api', createContentRouter({ config, models, materialRunService: materialRunner, executionRateLimiter: materialExecutionRateLimiter }));
+        app.use('/api', createSandboxRouter({ config, models, sandboxService: sandboxes, executionRateLimiter: userExecutionRateLimiter }));
         const tasks = taskCheckService ?? new TaskCheckService({
           ...models,
           datasetService: datasets,
@@ -64,7 +70,7 @@ export function createApp({ logger, sequelize, config, models, datasetService, t
           sqlExecutor,
           resultComparator: new ResultComparator()
         });
-        app.use('/api', createTaskRouter({ config, models, taskCheckService: tasks }));
+        app.use('/api', createTaskRouter({ config, models, taskCheckService: tasks, executionRateLimiter: userExecutionRateLimiter }));
       } else {
         app.use('/api', createContentRouter({ config, models }));
       }

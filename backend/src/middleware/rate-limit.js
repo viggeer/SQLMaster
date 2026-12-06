@@ -16,10 +16,10 @@ export function createLoginRateLimiter() {
   });
 }
 
-export function createExecutionRateLimiter(keyGenerator) {
+export function createExecutionRateLimiter(keyGenerator, limit = 30) {
   return rateLimit({
     windowMs: 60 * 1000,
-    limit: 30,
+    limit,
     keyGenerator,
     standardHeaders: 'draft-8',
     legacyHeaders: false,

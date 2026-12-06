@@ -117,6 +117,30 @@ describe('SqlExecutor', () => {
     expect(connection.queries).not.toEqual(expect.arrayContaining([['COMMIT', undefined]]));
   });
 
+  test('прерывает зависший запрос по сторожевому таймеру', async () => {
+    const connection = createConnection();
+    connection.query.mockImplementation((sql) => sql === 'SELECT slow' ? new Promise(() => {}) : Promise.resolve([[], []]));
+    const executor = new SqlExecutor({
+      config: { ...createConfig(), limits: { ...createConfig().limits, queryTimeMs: 1 } },
+      createPool: () => ({ end: jest.fn() }),
+      createConnection: jest.fn()
+    });
+
+    await expect(executor.queryWithTimeout(connection, 'SELECT slow')).rejects.toMatchObject({ code: 'SQL_LIMIT_EXCEEDED' });
+    expect(connection.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  test('отклоняет чрезмерно большой сериализованный результат', () => {
+    const executor = new SqlExecutor({
+      config: createConfig(),
+      createPool: () => ({ end: jest.fn() }),
+      createConnection: jest.fn()
+    });
+    const value = 'x'.repeat(1024 * 1024);
+
+    expect(() => executor.formatResult([[{ value }], [{ name: 'value', columnType: 253 }]], 1)).toThrow('Размер результата');
+  });
+
   test('не допускает два одновременных запроса одного пользователя в песочнице', async () => {
     let resolveQuery;
     let notifyStarted;
