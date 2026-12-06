@@ -71,6 +71,17 @@ describe('authentication API', () => {
       });
       expect(logout.status).toBe(204);
       expect(logout.headers.get('set-cookie')).toMatch(/token=;/);
+
+      const login = await fetch(`http://127.0.0.1:${port}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'student@example.test', password: 'secure-password' })
+      });
+      expect(login.status).toBe(200);
+      await expect(login.json()).resolves.toEqual({
+        user: { id: 1, username: 'student_1', email: 'student@example.test', role: 'student' }
+      });
+      expect(login.headers.get('set-cookie')).toMatch(/token=/);
     } finally {
       await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }
