@@ -30,8 +30,8 @@
 |---|---|---|
 | `sqlm_app` | `SELECT, INSERT, UPDATE, DELETE` | `sqlmaster`.* |
 | `sqlm_ro` | `SELECT` | `` `ds\_%`.* `` |
-| `sqlm_prov` | `CREATE, DROP, ALTER, INDEX, REFERENCES, SELECT, INSERT, UPDATE, DELETE` + `GRANT OPTION` | `` `ds\_%`.* ``, `` `sbx\_%`.* `` |
-| `sqlm_prov` | `CREATE USER` | глобально |
+| `sqlm_prov` | `CREATE, DROP, ALTER, INDEX, REFERENCES, SELECT, INSERT, UPDATE, DELETE` | `` `ds\_%`.* ``, `` `sbx\_%`.* `` |
+| `sandbox-grant` | `GRANT SELECT, INSERT, UPDATE, DELETE` | одна вычисленная схема `sbx_<userId>_<datasetId>`; отдельный ограниченный root-скрипт, не вызываемый из Express |
 
 Административная учётная запись MySQL используется только скриптами `db:*`; переменные `DB_ROOT_*` читаются только ими.
 
@@ -50,7 +50,7 @@
 **Приёмка этапа 1:**
 AC-01 по `README.md` с чистой машины работают `db:accounts → db:schema → datasets:apply shop → seed:admin → npm test → npm start`. AC-02 T1–T8 проходят. AC-03 `ds_shop` неизменна при атаках. AC-04 песочница изолирована. AC-05 данные `shop` покрывают темы 1–6. AC-06 `/api/health` работает. AC-07 код и документы совпадают. AC-08 в репозитории нет секретов.
 
-**Риски:** несовпадение хоста учётной записи и адреса подключения на Windows (`localhost`/`127.0.0.1`/`::1`) — настраивается `DB_HOST`/`DB_ACCOUNT_HOST`; поведение `GRANT OPTION` на шаблонах схем — выявит T4, при расхождении уточнить `ARCHITECTURE.md` §4.1; сборка `bcrypt` на Windows — запасной вариант `bcryptjs`; Node.js 22 подходит всему стеку, смена версии не планируется.
+**Риски:** несовпадение хоста учётной записи и адреса подключения на Windows (`localhost`/`127.0.0.1`/`::1`) — настраивается `DB_HOST`/`DB_ACCOUNT_HOST`; выдача прав на конкретную sandbox-схему выполняется отдельным ограниченным root-скриптом, поскольку шаблонные права `sqlm_prov` не позволяют делегировать `GRANT` для конкретной `sbx_*`-схемы; сборка `bcrypt` на Windows — запасной вариант `bcryptjs`; Node.js 22 подходит всему стеку, смена версии не планируется.
 
 ---
 
