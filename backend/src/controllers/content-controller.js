@@ -34,6 +34,13 @@ export function createContentController(contentService) {
       } catch (error) {
         next(error);
       }
+    },
+    run: async (request, response, next) => {
+      try {
+        response.json({ result: await contentService.run(Number(request.params.id), request.user, request.validatedBody.sql) });
+      } catch (error) {
+        next(error);
+      }
     }
   };
 }
