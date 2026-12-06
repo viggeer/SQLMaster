@@ -43,10 +43,11 @@ npm run seed:admin
 
 ## Учётные записи MySQL
 
-`npm run db:accounts` безопасно выполняется повторно: он создаёт или обновляет три служебные учётные записи. Пароли берутся только из локального `.env` и не попадают в репозиторий.
+`npm run db:accounts` безопасно выполняется повторно: он создаёт или обновляет три служебные учётные записи. Пароли берутся только из локального `.env` и не попадают в репозиторий. Права на конкретную песочницу выдаёт отдельный ограниченный root-скрипт; Express и будущий `SandboxManager` не используют root-подключение.
 
 | Учётная запись | Права | Область |
 | --- | --- | --- |
 | `sqlm_app` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` | `sqlmaster.*` |
 | `sqlm_ro` | `SELECT` | схемы `ds_*` |
-| `sqlm_prov` | DDL, DML, `GRANT OPTION` | схемы `ds_*` и `sbx_*`; отдельно — глобальное, непередаваемое `CREATE USER` |
+| `sqlm_prov` | DDL и DML, `CREATE USER` | схемы `ds_*` и `sbx_*`; без `GRANT OPTION` и без доступа к `sqlmaster` |
+| `sandbox-grant` | `GRANT SELECT`, `INSERT`, `UPDATE`, `DELETE` | одна вычисленная схема `sbx_<userId>_<datasetId>`; отдельный ограниченный root-скрипт |
