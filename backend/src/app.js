@@ -7,10 +7,15 @@ import { createAuthRouter } from './routes/auth-routes.js';
 import { createContentRouter } from './routes/content-routes.js';
 import { createDatasetRouter } from './routes/dataset-routes.js';
 import { createHealthRouter } from './routes/health-routes.js';
+import { createTaskRouter } from './routes/task-routes.js';
 import { createUserRouter } from './routes/user-routes.js';
 import { DatasetService } from './services/dataset-service.js';
+import { ResultComparator } from './services/result-comparator.js';
+import { SqlExecutor } from './services/sql-executor.js';
+import { SqlGuard } from './services/sql-guard.js';
+import { TaskCheckService } from './services/task-check-service.js';
 
-export function createApp({ logger, sequelize, config, models, datasetService }) {
+export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService }) {
   const app = express();
 
   app.locals.sequelize = sequelize;
@@ -24,11 +29,18 @@ export function createApp({ logger, sequelize, config, models, datasetService })
     app.use('/api/users', createUserRouter({ config, models }));
     app.use('/api', createContentRouter({ config, models }));
     if (config.database) {
-      app.use('/api', createDatasetRouter({
-        config,
-        models,
-        datasetService: datasetService ?? new DatasetService({ config, ...models })
-      }));
+      const datasets = datasetService ?? new DatasetService({ config, ...models });
+      app.use('/api', createDatasetRouter({ config, models, datasetService: datasets }));
+      if (config.limits) {
+        const tasks = taskCheckService ?? new TaskCheckService({
+          ...models,
+          datasetService: datasets,
+          sqlGuard: new SqlGuard({ maxSqlLength: config.limits.sqlLength }),
+          sqlExecutor: new SqlExecutor({ config, logger }),
+          resultComparator: new ResultComparator()
+        });
+        app.use('/api', createTaskRouter({ config, models, taskCheckService: tasks }));
+      }
     }
   }
   app.use('/api', createHealthRouter());
