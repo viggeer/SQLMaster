@@ -7,11 +7,13 @@ import { createAuthRouter } from './routes/auth-routes.js';
 import { createContentRouter } from './routes/content-routes.js';
 import { createDatasetRouter } from './routes/dataset-routes.js';
 import { createHealthRouter } from './routes/health-routes.js';
+import { createProgressRouter } from './routes/progress-routes.js';
 import { createSandboxRouter } from './routes/sandbox-routes.js';
 import { createTaskRouter } from './routes/task-routes.js';
 import { createUserRouter } from './routes/user-routes.js';
 import { DatasetService } from './services/dataset-service.js';
 import { MaterialRunService } from './services/material-run-service.js';
+import { ProgressService } from './services/progress-service.js';
 import { ResultComparator } from './services/result-comparator.js';
 import { SandboxManager } from './services/sandbox-manager.js';
 import { SandboxService } from './services/sandbox-service.js';
@@ -19,7 +21,7 @@ import { SqlExecutor } from './services/sql-executor.js';
 import { SqlGuard } from './services/sql-guard.js';
 import { TaskCheckService } from './services/task-check-service.js';
 
-export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService, sandboxService, materialRunService }) {
+export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService, sandboxService, materialRunService, progressService }) {
   const app = express();
 
   app.locals.sequelize = sequelize;
@@ -31,6 +33,8 @@ export function createApp({ logger, sequelize, config, models, datasetService, t
   if (config && models) {
     app.use('/api/auth', createAuthRouter({ config, models }));
     app.use('/api/users', createUserRouter({ config, models }));
+    const progress = progressService ?? new ProgressService(models);
+    app.use('/api', createProgressRouter({ config, models, progressService: progress }));
     if (config.database) {
       const datasets = datasetService ?? new DatasetService({ config, ...models });
       app.use('/api', createDatasetRouter({ config, models, datasetService: datasets }));
