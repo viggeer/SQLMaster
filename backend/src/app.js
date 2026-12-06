@@ -3,6 +3,7 @@ import express from 'express';
 import pinoHttp from 'pino-http';
 
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { createAuthRouter } from './routes/auth-routes.js';
 import { createHealthRouter } from './routes/health-routes.js';
 
 export function createApp({ logger, sequelize, config, models }) {
@@ -14,6 +15,9 @@ export function createApp({ logger, sequelize, config, models }) {
   app.use(pinoHttp({ logger }));
   app.use(express.json());
   app.use(cookieParser());
+  if (config && models) {
+    app.use('/api/auth', createAuthRouter({ config, models }));
+  }
   app.use('/api', createHealthRouter());
   app.use('/api', notFoundHandler);
   app.use(errorHandler);
