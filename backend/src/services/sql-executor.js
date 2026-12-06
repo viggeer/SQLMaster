@@ -6,6 +6,7 @@ import mysql from 'mysql2';
 import mysqlPromise from 'mysql2/promise';
 
 import { ApiError } from '../middleware/errors.js';
+import { sandboxPassword } from './sandbox-manager.js';
 
 const localDatabaseHosts = new Set(['localhost', '127.0.0.1', '::1']);
 const resultSizeLimit = 1024 * 1024;
@@ -27,7 +28,10 @@ export class SqlExecutor {
     this.config = config;
     this.logger = logger;
     this.createConnection = createConnection;
-    this.sandboxUsage = sandboxUsage;
+    this.sandboxUsage = {
+      passwordFor: sandboxUsage?.passwordFor ?? ((userId) => sandboxPassword(config.sandboxSecret, userId)),
+      bytes: sandboxUsage?.bytes ?? ((connection, schema) => this.sandboxBytes(connection, schema))
+    };
     this.sandboxLocks = new Set();
     this.readonlyPool = createPool({
       host: config.database.host,
@@ -197,6 +201,16 @@ export class SqlExecutor {
     if (affectedRows > this.config.limits.affectedRows) {
       throw limitError(`Изменено слишком много строк (максимум ${this.config.limits.affectedRows}).`);
     }
+  }
+
+  async sandboxBytes(connection, schema) {
+    const [rows] = await connection.query(
+      `SELECT COALESCE(SUM(data_length + index_length), 0) AS bytes
+       FROM information_schema.tables
+       WHERE table_schema = ? AND table_type = 'BASE TABLE'`,
+      [schema]
+    );
+    return Number(rows[0].bytes ?? 0);
   }
 
   async assertSandboxHasCapacity(connection, schema) {
