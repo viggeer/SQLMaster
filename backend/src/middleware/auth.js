@@ -50,6 +50,18 @@ export function authenticate({ User, jwtSecret }) {
   };
 }
 
+export function optionalAuthenticate(options) {
+  const requiredAuthentication = authenticate(options);
+
+  return (request, response, next) => {
+    if (!request.cookies?.token) {
+      next();
+      return;
+    }
+    requiredAuthentication(request, response, next);
+  };
+}
+
 export function requireRole(...roles) {
   return (request, response, next) => {
     if (!request.user || !roles.includes(request.user.role)) {
