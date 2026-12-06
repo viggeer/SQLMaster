@@ -75,22 +75,22 @@ export function createModels(sequelize) {
     createdAt: { type: DataTypes.DATE, allowNull: false, field: 'created_at' }
   }, { ...commonOptions, tableName: 'sandboxes' });
 
-  Topic.hasMany(TheoryMaterial, { foreignKey: 'topic_id' });
-  TheoryMaterial.belongsTo(Topic, { foreignKey: 'topic_id' });
-  Dataset.hasMany(TheoryMaterial, { foreignKey: 'dataset_id' });
-  TheoryMaterial.belongsTo(Dataset, { foreignKey: 'dataset_id' });
-  Topic.hasMany(Task, { foreignKey: 'topic_id' });
-  Task.belongsTo(Topic, { foreignKey: 'topic_id' });
-  Dataset.hasMany(Task, { foreignKey: 'dataset_id' });
-  Task.belongsTo(Dataset, { foreignKey: 'dataset_id' });
-  User.hasMany(Submission, { foreignKey: 'user_id' });
-  Submission.belongsTo(User, { foreignKey: 'user_id' });
-  Task.hasMany(Submission, { foreignKey: 'task_id' });
-  Submission.belongsTo(Task, { foreignKey: 'task_id' });
-  User.hasMany(Sandbox, { foreignKey: 'user_id' });
-  Sandbox.belongsTo(User, { foreignKey: 'user_id' });
-  Dataset.hasMany(Sandbox, { foreignKey: 'dataset_id' });
-  Sandbox.belongsTo(Dataset, { foreignKey: 'dataset_id' });
+  Topic.hasMany(TheoryMaterial, { foreignKey: 'topicId' });
+  TheoryMaterial.belongsTo(Topic, { foreignKey: 'topicId' });
+  Dataset.hasMany(TheoryMaterial, { foreignKey: 'datasetId' });
+  TheoryMaterial.belongsTo(Dataset, { foreignKey: 'datasetId' });
+  Topic.hasMany(Task, { foreignKey: 'topicId' });
+  Task.belongsTo(Topic, { foreignKey: 'topicId' });
+  Dataset.hasMany(Task, { foreignKey: 'datasetId' });
+  Task.belongsTo(Dataset, { foreignKey: 'datasetId' });
+  User.hasMany(Submission, { foreignKey: 'userId' });
+  Submission.belongsTo(User, { foreignKey: 'userId' });
+  Task.hasMany(Submission, { foreignKey: 'taskId' });
+  Submission.belongsTo(Task, { foreignKey: 'taskId' });
+  User.hasMany(Sandbox, { foreignKey: 'userId' });
+  Sandbox.belongsTo(User, { foreignKey: 'userId' });
+  Dataset.hasMany(Sandbox, { foreignKey: 'datasetId' });
+  Sandbox.belongsTo(Dataset, { foreignKey: 'datasetId' });
 
   return { User, Topic, Dataset, TheoryMaterial, Task, Submission, Sandbox };
 }

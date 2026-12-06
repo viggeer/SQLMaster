@@ -28,7 +28,11 @@ describe('datasets:apply', () => {
   test.each([
     'USE ds_shop;',
     'CREATE DATABASE ds_evil;',
+    'DROP DATABASE ds_shop;',
     'DROP TABLE products;',
+    'GRANT SELECT ON *.* TO user;',
+    'UPDATE products SET name = \'Изменено\';',
+    'CREATE VIEW products_view AS SELECT * FROM products;',
     'CREATE TABLE other_schema.products (id INT);',
     'INSERT INTO other_schema.products (id) VALUES (1);'
   ])('отклоняет запрещённую инструкцию: %s', (script) => {

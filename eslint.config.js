@@ -8,12 +8,15 @@ export default [
       ecmaVersion: 2024,
       sourceType: 'module',
       globals: {
+        afterAll: 'readonly',
+        beforeAll: 'readonly',
         console: 'readonly',
         describe: 'readonly',
         expect: 'readonly',
         fetch: 'readonly',
         process: 'readonly',
-        test: 'readonly'
+        test: 'readonly',
+        URL: 'readonly'
       }
     },
     rules: {

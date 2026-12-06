@@ -29,7 +29,7 @@ describe('db:accounts', () => {
     const template = await readFile(templatePath, 'utf8');
     const statements = createAccountStatements(template, values, (value) => `'${value.replaceAll("'", "''")}'`);
 
-    expect(statements).toHaveLength(11);
+    expect(statements).toHaveLength(13);
     expect(statements.join('\n')).toContain("'app''password'");
     expect(statements.join('\n')).toContain('`ds\\_%`.*');
     expect(statements.join('\n')).not.toContain('{{');
