@@ -151,6 +151,8 @@ sqlmaster/
 
 **tasks:** `id` PK; `topic_id` FK→topics; `dataset_id` FK→datasets NOT NULL; `title` VARCHAR(200); `description` TEXT; `difficulty` ENUM(`beginner`,`intermediate`,`advanced`); `reference_query` TEXT NOT NULL; `is_order_significant` TINYINT(1) default 0; `order_index` INT; `is_published` TINYINT(1) default 1; `created_at`; `updated_at`.
 
+**task_hints:** `id` PK; `task_id` FK→tasks; `step` TINYINT UNSIGNED (1–3); `content` TEXT; UQ(`task_id`,`step`). Подсказки возвращаются в порядке шага; их открытие — локальное состояние интерфейса и не влияет на попытки или прогресс.
+
 **submissions:** `id` PK; `user_id` FK→users; `task_id` FK→tasks; `code` TEXT; `status` ENUM(`correct`,`incorrect`,`error`); `feedback` TEXT NULL; `execution_time_ms` INT UNSIGNED NULL; `submitted_at`.
 
 **sandboxes:** `id` PK; `user_id` FK→users; `dataset_id` FK→datasets; `schema_name` VARCHAR(64) UQ; `created_at`; UQ(`user_id`,`dataset_id`).
@@ -162,12 +164,13 @@ sqlmaster/
 | users → sandboxes | CASCADE | службы заранее удаляют схемы |
 | topics → theory_materials | CASCADE | материалы — только контент |
 | topics → tasks | RESTRICT | защита истории попыток; для скрытия — `is_published` |
+| tasks → task_hints | CASCADE | подсказки существуют только вместе с заданием |
 | datasets → tasks | RESTRICT | |
 | datasets → theory_materials | RESTRICT | |
 | datasets → sandboxes | CASCADE | схемы удаляются сервисом |
 | tasks → submissions | RESTRICT | [П] |
 
-Индексы: `users(username)`, `users(email)` — уникальные; `theory_materials(topic_id, order_index)`; `tasks(topic_id, order_index)`; `tasks(difficulty)`; `submissions(user_id, submitted_at)`; `submissions(task_id)`; `submissions(user_id, task_id, status)`; `sandboxes(user_id, dataset_id)`, `sandboxes(schema_name)`.
+Индексы: `users(username)`, `users(email)` — уникальные; `theory_materials(topic_id, order_index)`; `tasks(topic_id, order_index)`; `tasks(difficulty)`; `task_hints(task_id, step)` — уникальный; `submissions(user_id, submitted_at)`; `submissions(task_id)`; `submissions(user_id, task_id, status)`; `sandboxes(user_id, dataset_id)`, `sandboxes(schema_name)`.
 
 ### 5.3 Изменения относительно [П]/[КР2]
 | Таблица | Изменение | Причина |
@@ -176,6 +179,7 @@ sqlmaster/
 | topics | + `is_published` | D-17 |
 | theory_materials | + `dataset_id`, `is_demo`, `is_published`, `updated_at` | D-08, D-05, D-17 |
 | tasks | − `expected_result`, − `database_schema`; + `dataset_id`, `reference_query`, `is_order_significant`, `order_index`, `is_published`, `updated_at` | D-03; противоречия 6–7 |
+| task_hints | **новая** | D-21: до трёх прогрессивных подсказок на задание |
 | submissions | `status`: `pending` → `error`; + `execution_time_ms` | противоречия 3, 8 |
 | progress | **удалена** | D-13 |
 | datasets, sandboxes | **новые** | D-02, D-12 |
@@ -191,6 +195,7 @@ erDiagram
   DATASETS ||--o{ TASKS : "data for"
   DATASETS ||--o{ SANDBOXES : "template of"
   DATASETS |o--o{ THEORY_MATERIALS : "demo data"
+  TASKS ||--o{ TASK_HINTS : guides
   TASKS ||--o{ SUBMISSIONS : receives
   USERS { int id PK
     string username UK
@@ -216,6 +221,10 @@ erDiagram
     enum difficulty
     text reference_query
     bool is_order_significant }
+  TASK_HINTS { int id PK
+    int task_id FK
+    int step
+    text content }
   SUBMISSIONS { int id PK
     int user_id FK
     int task_id FK
@@ -297,6 +306,7 @@ classDiagram
   class TheoryMaterial { +id +title +content +isDemo +isPublished }
   class Dataset { +id +code +initScript }
   class Task { +id +title +difficulty +referenceQuery +isOrderSignificant }
+  class TaskHint { +id +step +content }
   class Submission { +id +code +status +feedback +executionTimeMs }
   class Sandbox { +id +schemaName }
   class AuthService { +register() +login() +logout() }
@@ -315,6 +325,7 @@ classDiagram
   Topic "1" --> "*" Task
   Dataset "1" --> "*" Task
   Dataset "1" --> "*" Sandbox
+  Task "1" --> "*" TaskHint
   Task "1" --> "*" Submission
   TaskCheckService ..> SqlGuard
   TaskCheckService ..> SqlExecutor
@@ -341,7 +352,7 @@ classDiagram
 | GET `/materials/search?q=` | Г (только демо) / С | поиск (`LIKE` по названию и тексту) | 2.4 |
 | POST `/materials/:id/run` | Г (`SELECT`) / С | запуск демо: `SELECT` → `readonly`, иначе → `sandbox` | 2.3 |
 | GET `/tasks?topicId&difficulty&status` | С | список заданий | 3.7 |
-| GET `/tasks/:id` | С | условие, схема набора, ожидаемый результат | 3.2 |
+| GET `/tasks/:id` | С | условие, схема набора, ожидаемый результат, упорядоченные подсказки | 3.2, 3.8 |
 | POST `/tasks/:id/run` | С | выполнить без записи | 3.4 |
 | POST `/tasks/:id/submit` | С | проверить, записать попытку | 3.5, 3.6 |
 | GET `/datasets/:id/schema` | Г (только если набор связан с опубликованным демо-материалом) / С | схема набора данных | 4.3 |
@@ -356,7 +367,7 @@ classDiagram
 | GET `/admin/stats` | А | статистика | 6.3 |
 | GET/POST/PUT/DELETE `/admin/topics[/:id]` | А | темы | 6.4 |
 | GET/POST/PUT/DELETE `/admin/materials[/:id]` | А | материалы | 6.4 |
-| GET/POST/PUT/DELETE `/admin/tasks[/:id]` | А | задания; при сохранении проверка эталона | 6.4, 6.5 |
+| GET/POST/PUT/DELETE `/admin/tasks[/:id]` | А | задания и их подсказки; при сохранении проверка эталона | 6.4, 6.5 |
 | GET/POST/PUT/DELETE `/admin/datasets[/:id]` | А | наборы данных | 6.4 |
 | POST `/admin/datasets/:id/apply` | А | (пере)создать `ds_<code>`, сбросить песочницы, перепроверить эталоны | 6.4 |
 | GET `/health` | Г | состояние сервера и БД | НФТ-5 |
@@ -417,7 +428,7 @@ sequenceDiagram
 
 **A-08. Применение набора данных.** Проверка `init_script` (допустимы только `CREATE TABLE`, `CREATE INDEX`, `ALTER TABLE`, `INSERT`; без `USE` и `CREATE DATABASE`) → `DROP/CREATE SCHEMA ds_<code>` → выполнение скрипта → выдача `SELECT` для `sqlm_ro` (покрыта шаблоном) → удаление песочниц набора → выполнение `reference_query` всех его заданий; провалившиеся помечаются в ответе администратору.
 
-**A-09. Сохранение задания.** Валидация полей → `SqlGuard` для эталона (контур `readonly`) → выполнение → ошибка/пустой столбец → отказ; успех → сохранение и возврат предпросмотра результата.
+**A-09. Сохранение задания.** Валидация полей и от одной до трёх непустых подсказок с уникальными шагами 1–3 → `SqlGuard` для эталона (контур `readonly`) → выполнение → ошибка/пустой столбец → отказ; успех → сохранение задания и подсказок, возврат предпросмотра результата.
 
 ## 9. Безопасность: угрозы и меры
 | Угроза | Мера |
@@ -439,7 +450,7 @@ sequenceDiagram
 `pino`: запросы (метод, путь, статус, время), ошибки с трассировкой, события безопасности (неудачные входы, срабатывания лимитов и фильтра). Файлы ротируются внешними средствами. `/api/health` — «жив» и проверка соединения с БД. Метрики использования — `/admin/stats`.
 
 ## 11. Тестирование
-Автоматические (Jest/Supertest): `SqlGuard` (разрешённые/запрещённые запросы, кавычки, комментарии), `ResultComparator` (порядок, `NULL`, числа, псевдонимы), `ProgressService`, регистрация/вход/блокировка, права доступа по ролям, ограничения контуров (попытка записи из `readonly` в любой форме — `INSERT/UPDATE/DELETE/TRUNCATE/DROP/CREATE`, `SELECT … INTO`, блокирующее чтение; доступ к `sqlmaster` и чужой схеме; каждый из лимитов §4.3; неизменность `ds_shop` после серии атакующих запросов — `CHECKSUM TABLE` до и после), а также проверки набора `shop` (§5.5): объём, свойства данных, повторное применение даёт те же данные. Контрольные запросы для тем 1–6 исполняются под `sqlm_ro` и возвращают от 1 до 100 строк. Ручные сценарии — по UC-01…UC-15.
+Автоматические (Jest/Supertest): `SqlGuard` (разрешённые/запрещённые запросы, кавычки, комментарии), `ResultComparator` (порядок, `NULL`, числа, псевдонимы), `ProgressService`, прогрессивные подсказки заданий (1–3 шага, уникальность, порядок выдачи, отсутствие влияния на попытки и прогресс), регистрация/вход/блокировка, права доступа по ролям, ограничения контуров (попытка записи из `readonly` в любой форме — `INSERT/UPDATE/DELETE/TRUNCATE/DROP/CREATE`, `SELECT … INTO`, блокирующее чтение; доступ к `sqlmaster` и чужой схеме; каждый из лимитов §4.3; неизменность `ds_shop` после серии атакующих запросов — `CHECKSUM TABLE` до и после), а также проверки набора `shop` (§5.5): объём, свойства данных, повторное применение даёт те же данные. Контрольные запросы для тем 1–6 исполняются под `sqlm_ro` и возвращают от 1 до 100 строк. Ручные сценарии — по UC-01…UC-15.
 
 ## 12. Соответствие требованиям
 | Блок ФТ | Реализуют |
