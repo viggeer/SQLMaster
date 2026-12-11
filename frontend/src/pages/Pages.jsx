@@ -1,7 +1,8 @@
 import { ChevronDown, KeyRound, Link2, Table2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { apiErrorMessage } from '../api/client';
+import { api, apiErrorMessage } from '../api/client';
 import { BackButton, Layout, PageTitle, PublicHeader } from '../components/Layout';
 import { ResultTable, SqlWorkspace } from '../components/SqlWorkspace';
 import { useAuth } from '../context/AuthContext';
@@ -100,14 +101,77 @@ export function AuthPage({ register = false }) {
   </div>;
 }
 
-export function TopicsPage() {
-  const complete = Math.round(topics.reduce((sum, topic) => sum + topic.completed, 0) / topics.reduce((sum, topic) => sum + topic.total, 0) * 100);
-  return <Layout><PageTitle eyebrow="Курс SQL с нуля" title="Курс «SQL с нуля»" text="Последовательные темы, практика после каждого шага и ясный прогресс." meta={<div className={styles.headerProgress}><span>Общий прогресс</span><b>{complete}%</b><div className="progress"><span style={{ width: `${complete}%` }} /></div></div>} /><div className={styles.coursePage}><Link className={styles.continueCard} to="/topics/2"><span>Продолжить обучение</span><div><b>Фильтрация и сортировка</b><small>Следующий материал: условия WHERE и логические операторы</small></div><i>→</i></Link><div className={styles.courseGrid}>{topics.map((topic) => <Link className={styles.courseCard} to={`/topics/${topic.id}`} key={topic.id}><div className={styles.cardMeta}><span>ТЕМА {String(topic.id).padStart(2, '0')}</span><b className={topic.completed === topic.total ? styles.done : ''}>{topic.completed === topic.total ? 'Пройдено' : topic.completed ? 'В процессе' : 'Не начато'}</b></div><h2>{topic.title}</h2><p>{topic.description}</p><div className={styles.courseCardFooter}><span>{topic.total} заданий</span><span>{topic.completed}/{topic.total}</span></div><div className="progress"><span style={{ width: `${topicProgress(topic)}%` }} /></div></Link>)}</div></div></Layout>;
+function ContentState({ error }) {
+  return <p className={styles.contentState} role={error ? 'alert' : 'status'}>{error || 'Загружаем материалы…'}</p>;
 }
 
-export function TopicPage() { return <Layout><PageTitle eyebrow="Тема 2 из 4" title="Фильтрация и сортировка" text="Научитесь находить нужные строки и представлять их в правильном порядке." /><div className={styles.detailNavigation}><BackButton fallback="/topics" /><span /></div><div className={styles.topicPage}><section className={styles.contentList}><h2>Материалы</h2><Link className={styles.lesson} to="/materials/1"><span>01</span><div><b>Условия WHERE и логические операторы</b><p>Как отобрать данные по одному или нескольким условиям.</p></div><small>12 мин</small></Link><div className={styles.lesson}><span>02</span><div><b>Сортировка, LIMIT и работа с NULL</b><p>Управляем порядком строк и размером результата.</p></div><small>15 мин</small></div></section><section className={styles.contentList}><h2>Практика</h2>{tasks.slice(1).map((task) => <Link className={styles.taskLine} to={`/tasks/${task.id}`} key={task.id}><span className={`tag ${task.level === 'Средний' ? 'warning' : ''}`}>{task.level}</span><b>{task.title}</b><i>→</i></Link>)}</section></div></Layout>; }
+function useApiData(path) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
 
-export function MaterialPage() { return <Layout><div className={styles.detailNavigation}><BackButton fallback="/topics/2" /><nav className={styles.breadcrumbs} aria-label="Хлебные крошки"><Link to="/topics">Курс</Link><span>/</span><Link to="/topics/2">Фильтрация и сортировка</Link><span>/</span><b>Условия WHERE</b></nav></div><div className={styles.materialLayout}><article className={styles.article}><p className="eyebrow">Тема 2 · материал 1</p><h1>Условия WHERE и логические операторы</h1><p className="lead">Оператор <code>WHERE</code> оставляет в результате только строки, которые соответствуют условию.</p><h2>Начните с простого</h2><p>Например, выведем товары, которые есть в наличии. Условие ставится после имени таблицы.</p><SqlWorkspace initialSql={'SELECT name, price\nFROM products\nWHERE is_active = 1;'} rows={demoRows} /><h2>Объединяйте условия</h2><p>Операторы <code>AND</code>, <code>OR</code> и <code>NOT</code> помогают точнее описать выборку.</p><div className={styles.tip}><b>Подсказка</b><p>Если значение отсутствует, проверяйте его через <code>IS NULL</code>, а не через знак равенства.</p></div></article><aside className={styles.materialNav}><b>В этой теме</b><a className={styles.active}>Условия WHERE и логические операторы</a><a>Сортировка, LIMIT и работа с NULL</a><hr /><Link to="/tasks/2" state={{ fallback: '/materials/1' }}>Перейти к практике →</Link></aside></div></Layout>; }
+  useEffect(() => {
+    let active = true;
+    setData(null);
+    setError('');
+    api.get(path)
+      .then(({ data: response }) => active && setData(response))
+      .catch((requestError) => active && setError(apiErrorMessage(requestError, 'Не удалось загрузить данные.')));
+    return () => { active = false; };
+  }, [path]);
+
+  return { data, error };
+}
+
+export function TopicsPage() {
+  const { data, error } = useApiData('/topics');
+  if (!data || error) {
+    return <Layout><PageTitle eyebrow="Курс SQL с нуля" title="Курс «SQL с нуля»" text="Последовательные темы, практика после каждого шага и ясный прогресс." /><div className={styles.coursePage}><ContentState error={error} /></div></Layout>;
+  }
+
+  const courseTopics = data.topics;
+  return <Layout><PageTitle eyebrow="Курс SQL с нуля" title="Курс «SQL с нуля»" text="Последовательные темы, практика после каждого шага и ясный прогресс." /><div className={styles.coursePage}><div className={styles.courseGrid}>{courseTopics.map((topic) => <Link className={styles.courseCard} to={`/topics/${topic.id}`} key={topic.id}><div className={styles.cardMeta}><span>ТЕМА {String(topic.orderIndex).padStart(2, '0')}</span><b>{topic.materialCount} материалов</b></div><h2>{topic.title}</h2><p>{topic.description}</p><div className={styles.courseCardFooter}><span>{topic.taskCount} заданий</span></div></Link>)}</div></div></Layout>;
+}
+
+const difficultyNames = { beginner: 'Начальный', intermediate: 'Средний', advanced: 'Продвинутый' };
+
+export function TopicPage() {
+  const { id } = useParams();
+  const { data, error } = useApiData(`/topics/${id}`);
+  if (!data || error) {
+    return <Layout><div className={styles.detailNavigation}><BackButton fallback="/topics" /><span /></div><div className={styles.topicPage}><ContentState error={error} /></div></Layout>;
+  }
+
+  const { topic } = data;
+  return <Layout><PageTitle eyebrow={`Тема ${topic.orderIndex}`} title={topic.title} text={topic.description} /><div className={styles.detailNavigation}><BackButton fallback="/topics" /><span /></div><div className={styles.topicPage}><section className={styles.contentList}><h2>Материалы</h2>{topic.materials.map((material) => <Link className={styles.lesson} to={`/materials/${material.id}`} key={material.id}><span>{String(material.orderIndex).padStart(2, '0')}</span><div><b>{material.title}</b><p>{material.isDemo ? 'Доступно для самостоятельного запуска примеров.' : 'Продолжите изучение темы.'}</p></div><small>Открыть →</small></Link>)}{topic.materials.length === 0 && <p className={styles.empty}>Материалов пока нет.</p>}</section><section className={styles.contentList}><h2>Практика</h2>{topic.tasks.map((task) => <Link className={styles.taskLine} to={`/tasks/${task.id}`} key={task.id}><span className={`tag ${task.difficulty === 'intermediate' ? 'warning' : ''}`}>{difficultyNames[task.difficulty]}</span><b>{task.title}</b><i>→</i></Link>)}{topic.tasks.length === 0 && <p className={styles.empty}>В этой теме пока нет заданий.</p>}</section></div></Layout>;
+}
+
+function DemoCode({ node, className, children }) {
+  const sql = String(children).replace(/\n$/, '');
+  if (node?.lang === 'sql' && node.meta?.split(/\s+/).includes('demo')) {
+    return <MaterialDemo initialSql={sql} />;
+  }
+  return <code className={className}>{children}</code>;
+}
+
+function MaterialDemo({ initialSql }) {
+  const { id } = useParams();
+  const runDemo = async (sql) => {
+    const { data } = await api.post(`/materials/${id}/run`, { sql });
+    return data.result;
+  };
+  return <SqlWorkspace initialSql={initialSql} onRun={runDemo} />;
+}
+
+export function MaterialPage() {
+  const { id } = useParams();
+  const { data, error } = useApiData(`/materials/${id}`);
+  if (!data || error) {
+    return <Layout><div className={styles.detailNavigation}><BackButton fallback="/topics" /><span /></div><div className={styles.materialLayout}><ContentState error={error} /></div></Layout>;
+  }
+
+  const { material } = data;
+  return <Layout><div className={styles.detailNavigation}><BackButton fallback="/topics" /><nav className={styles.breadcrumbs} aria-label="Хлебные крошки"><Link to="/topics">Курс</Link><span>/</span><b>{material.title}</b></nav></div><div className={styles.materialLayout}><article className={styles.article}><p className="eyebrow">Материал темы</p><h1>{material.title}</h1><ReactMarkdown components={{ code: DemoCode }}>{material.content}</ReactMarkdown></article><aside className={styles.materialNav}><b>В этой теме</b>{material.previous && <Link to={`/materials/${material.previous.id}`}>← {material.previous.title}</Link>}{material.next && <Link to={`/materials/${material.next.id}`}>{material.next.title} →</Link>}{!material.previous && !material.next && <span className="muted">Других материалов в теме пока нет.</span>}</aside></div></Layout>;
+}
 
 export function TasksPage() {
   const [query, setQuery] = useState(''); const [level, setLevel] = useState('Все'); const [status, setStatus] = useState('Все'); const [topic, setTopic] = useState('Все темы');
