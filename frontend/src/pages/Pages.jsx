@@ -269,17 +269,37 @@ export function SandboxPage() {
 }
 
 export function CabinetPage() {
-  const activity = [2, 4, 1, 5, 3, 6, 2];
+  const { user, refreshUser } = useAuth();
+  const { data: progressData, error: progressError } = useApiData('/progress');
+  const { data: historyData, error: historyError } = useApiData('/submissions');
   const [profileOpen, setProfileOpen] = useState(false);
-  const [profileSaved, setProfileSaved] = useState(false);
-  const saveProfile = (event) => { event.preventDefault(); setProfileSaved(true); setProfileOpen(false); };
+  const [message, setMessage] = useState('');
 
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setMessage('');
+    try {
+      await api.patch('/users/me', { username: form.get('username'), email: form.get('email') });
+      await refreshUser();
+      setProfileOpen(false);
+      setMessage('✓ Профиль обновлён.');
+    } catch (requestError) {
+      setMessage(apiErrorMessage(requestError, 'Не удалось обновить профиль.'));
+    }
+  };
+
+  if (!progressData || !historyData || progressError || historyError) {
+    return <Layout><PageTitle eyebrow="Личный кабинет" title="Кабинет" text="Ваш прогресс обучения и последние попытки." /><div className={styles.cabinetPage}><ContentState error={progressError || historyError} /></div></Layout>;
+  }
+
+  const { overall, topics: topicProgress } = progressData.progress;
   return <Layout><PageTitle eyebrow="Личный кабинет" title="Кабинет" text="Ваш прогресс обучения и последние попытки." /><div className={styles.cabinetPage}>
-    <section className={styles.profileSummary}><b>АК</b><div><h2>Анна К.</h2><p>Студент · учится SQL на практике</p></div><button className="button ghost" onClick={() => { setProfileOpen((open) => !open); setProfileSaved(false); }} aria-expanded={profileOpen}>{profileOpen ? 'Закрыть настройки' : 'Настроить профиль'}</button></section>
-    {profileOpen && <form className={styles.profileForm} onSubmit={saveProfile}><div><h2>Настройки профиля</h2><p>Изменения сохраняются только в mock-прототипе.</p></div><label>Имя пользователя<input defaultValue="anna_sql" required /></label><label>Электронная почта<input defaultValue="anna@example.ru" type="email" required /></label><div><button className="button primary" type="submit">Сохранить изменения</button><button className="button text" type="button" onClick={() => setProfileOpen(false)}>Отмена</button></div></form>}
-    {profileSaved && <p className={styles.profileSaved}>✓ Настройки профиля сохранены в прототипе.</p>}
-    <section className={styles.statGrid}><article><span>Решено задач</span><b>7</b><small>из {tasks.length} в прототипе</small></article><article><span>Пройдено тем</span><b>1</b><small>из {topics.length}</small></article><article><span>Текущая серия</span><b>3 дня</b><small>продолжайте сегодня</small></article><article><span>Всего попыток</span><b>12</b><small>за всё время</small></article></section>
-    <section className={styles.dashboardGrid}><article className={styles.activityCard}><div><h2>Активность</h2><span>Последние 7 дней</span></div><div className={styles.activityBars} aria-label="Количество учебных действий по дням">{activity.map((value, index) => <div key={index}><span style={{ height: `${value / 6 * 100}%` }} title={`${value} действий`} /><small>{['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][index]}</small></div>)}</div></article><article className={styles.topicProgress}><div><h2>Прогресс по темам</h2><Link to="/topics">Все темы →</Link></div>{topics.map((topic) => <div key={topic.id}><span>{topic.title}</span><b>{topicProgress(topic)}%</b><div className="progress"><span style={{ width: `${topicProgress(topic)}%` }} /></div></div>)}</article></section>
-    <section className={styles.historyCard}><div><h2>Последние попытки</h2><Link to="/tasks">Все задания →</Link></div><div className={styles.historyHead}><span>Задание</span><span>Результат</span><span>Время</span></div><div className={styles.historyRow}><b>Каталог активных товаров</b><span className="tag success">✓ Верно</span><span>сегодня, 12:14</span></div><div className={styles.historyRow}><b>Первые пять клиентов</b><span className="tag success">✓ Верно</span><span>вчера, 18:40</span></div></section>
+    <section className={styles.profileSummary}><b>{user?.username?.slice(0, 2).toUpperCase()}</b><div><h2>{user?.username}</h2><p>{user?.email}</p></div><button className="button ghost" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen}>{profileOpen ? 'Закрыть настройки' : 'Настроить профиль'}</button></section>
+    {profileOpen && <form className={styles.profileForm} onSubmit={saveProfile}><div><h2>Настройки профиля</h2><p>Измените имя пользователя или электронную почту.</p></div><label>Имя пользователя<input name="username" defaultValue={user?.username} required minLength="3" maxLength="30" pattern="[A-Za-z0-9_]+" /></label><label>Электронная почта<input name="email" defaultValue={user?.email} type="email" required maxLength="100" /></label><div><button className="button primary" type="submit">Сохранить изменения</button><button className="button text" type="button" onClick={() => setProfileOpen(false)}>Отмена</button></div></form>}
+    {message && <p className={message.startsWith('✓') ? styles.profileSaved : styles.formError} role="status">{message}</p>}
+    <section className={styles.statGrid}><article><span>Решено задач</span><b>{overall.solved}</b><small>из {overall.total}</small></article><article><span>Прогресс курса</span><b>{overall.percent}%</b><small>решённых заданий</small></article><article><span>Всего попыток</span><b>{overall.attempts}</b><small>за всё время</small></article></section>
+    <section className={styles.topicProgress}><div><h2>Прогресс по темам</h2><Link to="/topics">Все темы →</Link></div>{topicProgress.map((topic) => <div key={topic.id}><span>{topic.title}</span><b>{topic.percent}%</b><div className="progress"><span style={{ width: `${topic.percent}%` }} /></div><small>{topic.solved} из {topic.total} заданий</small></div>)}</section>
+    <section className={styles.historyCard}><div><h2>Последние попытки</h2><Link to="/tasks">Все задания →</Link></div>{historyData.submissions.length === 0 ? <p className={styles.empty}>Попыток пока нет.</p> : <>{historyData.submissions.map((submission) => <div className={styles.historyRow} key={submission.id}><b>{submission.task?.title ?? 'Удалённое задание'}</b><span className={`tag ${submission.status === 'correct' ? 'success' : submission.status === 'incorrect' ? 'warning' : ''}`}>{submission.status === 'correct' ? '✓ Верно' : submission.status === 'incorrect' ? 'Неверно' : 'Ошибка'}</span><span>{new Date(submission.submittedAt).toLocaleString('ru-RU')}</span><small>{submission.feedback}</small></div>)}</>}</section>
   </div></Layout>;
 }
