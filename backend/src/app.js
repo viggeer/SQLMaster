@@ -4,6 +4,7 @@ import pinoHttp from 'pino-http';
 
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { createExecutionRateLimiter, executionGuestKey, executionUserKey } from './middleware/rate-limit.js';
+import { createAdminRouter } from './routes/admin-routes.js';
 import { createAuthRouter } from './routes/auth-routes.js';
 import { createContentRouter } from './routes/content-routes.js';
 import { createDatasetRouter } from './routes/dataset-routes.js';
@@ -22,7 +23,7 @@ import { SqlExecutor } from './services/sql-executor.js';
 import { SqlGuard } from './services/sql-guard.js';
 import { TaskCheckService } from './services/task-check-service.js';
 
-export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService, sandboxService, materialRunService, progressService }) {
+export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService, sandboxService, materialRunService, progressService, adminService }) {
   const app = express();
 
   app.locals.sequelize = sequelize;
@@ -33,6 +34,7 @@ export function createApp({ logger, sequelize, config, models, datasetService, t
   app.use(cookieParser());
   if (config && models) {
     app.use('/api/auth', createAuthRouter({ config, models }));
+    app.use('/api/admin', createAdminRouter({ config, models, adminService }));
     app.use('/api/users', createUserRouter({ config, models }));
     const userExecutionRateLimiter = createExecutionRateLimiter(executionUserKey);
     const guestExecutionRateLimiter = createExecutionRateLimiter(executionGuestKey, 20);
