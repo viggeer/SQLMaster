@@ -17,6 +17,24 @@ export function ProtectedRoute({ children }) {
   return children;
 }
 
+export function AdminRoute({ children }) {
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
+
+  if (isLoading) {
+    return <p>Проверяем сессию…</p>;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (user.role !== 'admin') {
+    return <Navigate to="/403" replace />;
+  }
+
+  return children;
+}
 export function GuestRoute({ children }) {
   const { isAuthenticated, isLoading } = useAuth();
 

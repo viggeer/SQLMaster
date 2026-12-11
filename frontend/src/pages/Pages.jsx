@@ -1,7 +1,7 @@
 import { ChevronDown, KeyRound, Link2, Table2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, apiErrorMessage } from '../api/client';
 import { BackButton, Layout, PageTitle, PublicHeader } from '../components/Layout';
 import { ResultTable, SqlWorkspace } from '../components/SqlWorkspace';
@@ -311,4 +311,119 @@ export function CabinetPage() {
     <section className={styles.topicProgress}><div><h2>Прогресс по темам</h2><Link to="/topics">Все темы →</Link></div>{topicProgress.map((topic) => <div key={topic.id}><span>{topic.title}</span><b>{topic.percent}%</b><div className="progress"><span style={{ width: `${topic.percent}%` }} /></div><small>{topic.solved} из {topic.total} заданий</small></div>)}</section>
     <section className={styles.historyCard}><div><h2>Последние попытки</h2><Link to="/tasks">Все задания →</Link></div>{historyData.submissions.length === 0 ? <p className={styles.empty}>Попыток пока нет.</p> : <>{historyData.submissions.map((submission) => <button className={styles.historyRow} type="button" onClick={() => setSelectedSubmissionId(submission.id)} key={submission.id}><b>{submission.task?.title ?? 'Удалённое задание'}</b><span className={`tag ${submission.status === 'correct' ? 'success' : submission.status === 'incorrect' ? 'warning' : ''}`}>{submission.status === 'correct' ? '✓ Верно' : submission.status === 'incorrect' ? 'Неверно' : 'Ошибка'}</span><span>{new Date(submission.submittedAt).toLocaleString('ru-RU')}</span><small>{submission.feedback}</small></button>)}{selectedSubmissionId && <article className={styles.submissionCode}><div><b>Код попытки</b><button className="button text" type="button" onClick={() => setSelectedSubmissionId(null)}>Закрыть</button></div>{submissionError ? <p className={styles.formError}>{submissionError}</p> : !submissionData ? <p className="muted">Загружаем код…</p> : <pre><code>{submissionData.submission.code}</code></pre>}</article>}</>}</section>
   </div></Layout>;
+}
+
+const adminSections = [
+  ['users', 'Пользователи'],
+  ['topics', 'Темы'],
+  ['materials', 'Материалы'],
+  ['tasks', 'Задания'],
+  ['datasets', 'Наборы данных'],
+  ['stats', 'Статистика']
+];
+
+const adminLabels = {
+  topics: 'тему',
+  materials: 'материал',
+  tasks: 'задание',
+  datasets: 'набор данных'
+};
+
+function AdminNavigation({ section }) {
+  return <nav className={styles.adminNav} aria-label="Разделы администрирования">{adminSections.map(([value, label]) => <NavLink key={value} to={`/admin/${value}`} className={section === value ? styles.adminNavActive : ''}>{label}</NavLink>)}</nav>;
+}
+
+function AdminUsers() {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const path = `/admin/users?q=${encodeURIComponent(query)}&page=${page}`;
+  const { data, error } = useApiData(path);
+  const [message, setMessage] = useState('');
+  const setBlocked = async (user) => {
+    setMessage('');
+    try {
+      await api.patch(`/admin/users/${user.id}/block`, { isBlocked: !user.isBlocked });
+      setMessage('Статус пользователя обновлён.');
+      window.location.reload();
+    } catch (requestError) {
+      setMessage(apiErrorMessage(requestError));
+    }
+  };
+
+  if (!data || error) return <ContentState error={error} />;
+  return <><div className={styles.adminToolbar}><label className={styles.search}>⌕<input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Поиск по имени или email" /></label></div>{message && <p className={styles.formError} role="status">{message}</p>}<section className={styles.adminTable}>{data.users.map((user) => <article key={user.id}><div><b>{user.username}</b><span>{user.email}</span></div><span className={`tag ${user.isBlocked ? 'warning' : 'success'}`}>{user.isBlocked ? 'Заблокирован' : user.role === 'admin' ? 'Администратор' : 'Активен'}</span><small>Решено: {user.solvedTasks}</small><small>{user.lastLoginAt ? `Вход: ${new Date(user.lastLoginAt).toLocaleDateString('ru-RU')}` : 'Ещё не входил'}</small><button className="button ghost" onClick={() => setBlocked(user)} disabled={user.role === 'admin'}>{user.isBlocked ? 'Разблокировать' : 'Заблокировать'}</button></article>)}{data.users.length === 0 && <p className={styles.empty}>Пользователи не найдены.</p>}</section>{data.totalPages > 1 && <div className={styles.pagination}><button className="button ghost" disabled={page === 1} onClick={() => setPage((current) => current - 1)}>← Назад</button><span>Страница {data.page} из {data.totalPages}</span><button className="button ghost" disabled={page === data.totalPages} onClick={() => setPage((current) => current + 1)}>Далее →</button></div>}</>;
+}
+
+function AdminStats() {
+  const { data, error } = useApiData('/admin/stats');
+  if (!data || error) return <ContentState error={error} />;
+  const { stats } = data;
+  return <><section className={styles.statGrid}><article><span>Пользователей</span><b>{stats.users.total}</b><small>новых за 7 дней: {stats.users.newLast7Days}</small></article><article><span>Активных за 7 дней</span><b>{stats.users.activeLast7Days}</b><small>входили в систему</small></article><article><span>Всего попыток</span><b>{stats.submissions.total}</b><small>за 7 дней: {stats.submissions.last7Days}</small></article><article><span>Верных решений</span><b>{stats.submissions.correctRate}%</b><small>от всех попыток</small></article></section><section className={styles.adminTable}><h2>Самые сложные задания</h2>{stats.hardestTasks.length === 0 ? <p className={styles.empty}>Попыток пока нет.</p> : stats.hardestTasks.map((task) => <article key={task.id}><div><b>{task.title}</b><span>Задание #{task.id}</span></div><span>{task.successRate}% верных</span><small>Попыток: {task.attempts}</small><small>Ошибок: {task.error}</small></article>)}</section></>;
+}
+
+function initialContent(resource) {
+  if (resource === 'topics') return { title: '', description: '', orderIndex: 0, isPublished: true };
+  if (resource === 'materials') return { topicId: '', datasetId: '', title: '', content: '', orderIndex: 0, isDemo: false, isPublished: true };
+  if (resource === 'tasks') return { topicId: '', datasetId: '', title: '', description: '', difficulty: 'beginner', referenceQuery: '', isOrderSignificant: false, orderIndex: 0, isPublished: true, hints: [{ step: 1, content: '' }] };
+  return { code: '', title: '', description: '', initScript: '' };
+}
+
+function AdminContent({ resource }) {
+  const key = resource;
+  const { data, error } = useApiData(`/admin/${resource}`);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState(initialContent(resource));
+  const [message, setMessage] = useState('');
+  const records = data?.[key] ?? [];
+  const begin = (record) => { setMessage(''); setEditing(record?.id ?? null); setForm(record ? { ...record } : initialContent(resource)); };
+  const change = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  const submit = async (event) => {
+    event.preventDefault();
+    setMessage('');
+    const payload = { ...form };
+    ['topicId', 'datasetId', 'orderIndex'].forEach((field) => {
+      if (field in payload) payload[field] = payload[field] === '' ? (field === 'datasetId' ? null : payload[field]) : Number(payload[field]);
+    });
+    try {
+      if (editing) await api.put(`/admin/${resource}/${editing}`, payload);
+      else await api.post(`/admin/${resource}`, payload);
+      setMessage('Сохранено. Обновите страницу, чтобы увидеть изменения.');
+      setEditing(false);
+    } catch (requestError) {
+      setMessage(apiErrorMessage(requestError, 'Не удалось сохранить изменения.'));
+    }
+  };
+  const remove = async (id) => {
+    if (!window.confirm(`Удалить ${adminLabels[resource]}?`)) return;
+    try {
+      await api.delete(`/admin/${resource}/${id}`);
+      window.location.reload();
+    } catch (requestError) {
+      setMessage(apiErrorMessage(requestError, 'Не удалось удалить объект.'));
+    }
+  };
+  const apply = async (id) => {
+    try {
+      const { data: response } = await api.post(`/admin/datasets/${id}/apply`);
+      const invalid = response.referenceChecks.filter((check) => !check.valid).length;
+      setMessage(invalid ? `Набор применён, эталонных запросов с ошибками: ${invalid}.` : 'Набор данных применён, все эталонные запросы корректны.');
+    } catch (requestError) {
+      setMessage(apiErrorMessage(requestError, 'Не удалось применить набор данных.'));
+    }
+  };
+
+  if (!data || error) return <ContentState error={error} />;
+  return <><div className={styles.adminToolbar}><button className="button primary" onClick={() => begin(null)}>Добавить</button></div>{message && <p className={message === 'Сохранено. Обновите страницу, чтобы увидеть изменения.' ? styles.profileSaved : styles.formError} role="status">{message}</p>}{editing !== false && <AdminContentForm resource={resource} form={form} change={change} submit={submit} cancel={() => setEditing(false)} />}<section className={styles.adminTable}>{records.map((record) => <article key={record.id}><div><b>{record.title}</b><span>{resource === 'datasets' ? record.code : `ID: ${record.id}`}</span></div><span className={`tag ${record.isPublished === false ? 'warning' : ''}`}>{record.isPublished === false ? 'Скрыто' : 'Опубликовано'}</span><small>{resource === 'tasks' ? record.difficulty : resource === 'materials' ? `Тема: ${record.topicId}` : `Порядок: ${record.orderIndex ?? '—'}`}</small><div className={styles.adminActions}><button className="button ghost" onClick={() => begin(record)}>Изменить</button>{resource === 'datasets' && <button className="button secondary" onClick={() => apply(record.id)}>Применить</button>}<button className="button text" onClick={() => remove(record.id)}>Удалить</button></div></article>)}{records.length === 0 && <p className={styles.empty}>Объектов пока нет.</p>}</section></>;
+}
+
+function AdminContentForm({ resource, form, change, submit, cancel }) {
+  const field = (name, label, type = 'text') => <label key={name}>{label}<input type={type} value={form[name] ?? ''} onChange={(event) => change(name, event.target.value)} required={name !== 'datasetId'} /></label>;
+  const boolean = (name, label) => <label className={styles.checkbox}><input type="checkbox" checked={Boolean(form[name])} onChange={(event) => change(name, event.target.checked)} />{label}</label>;
+  return <form className={styles.adminForm} onSubmit={submit}><h2>{form.id ? 'Изменение объекта' : 'Новый объект'}</h2>{resource === 'topics' && <>{field('title', 'Название')}{field('description', 'Описание')}{field('orderIndex', 'Порядок', 'number')}{boolean('isPublished', 'Опубликовать')}</>}{resource === 'materials' && <>{field('topicId', 'ID темы', 'number')}{field('datasetId', 'ID набора данных', 'number')}{field('title', 'Название')}<label>Текст (Markdown)<textarea value={form.content} onChange={(event) => change('content', event.target.value)} required /></label>{field('orderIndex', 'Порядок', 'number')}{boolean('isDemo', 'Демо-материал')}{boolean('isPublished', 'Опубликовать')}</>}{resource === 'tasks' && <>{field('topicId', 'ID темы', 'number')}{field('datasetId', 'ID набора данных', 'number')}{field('title', 'Название')}<label>Условие<textarea value={form.description} onChange={(event) => change('description', event.target.value)} required /></label><label>Сложность<select value={form.difficulty} onChange={(event) => change('difficulty', event.target.value)}><option value="beginner">Начальный</option><option value="intermediate">Средний</option><option value="advanced">Продвинутый</option></select></label><label>Эталонный SQL<textarea value={form.referenceQuery} onChange={(event) => change('referenceQuery', event.target.value)} required /></label>{field('orderIndex', 'Порядок', 'number')}<label>Подсказки (JSON)<textarea value={JSON.stringify(form.hints, null, 2)} onChange={(event) => { try { change('hints', JSON.parse(event.target.value)); } catch { /* JSON проверится при сохранении */ } }} required /></label>{boolean('isOrderSignificant', 'Учитывать порядок строк')}{boolean('isPublished', 'Опубликовать')}</>}{resource === 'datasets' && <>{field('code', 'Код')}{field('title', 'Название')}{field('description', 'Описание')}<label>Скрипт инициализации<textarea value={form.initScript} onChange={(event) => change('initScript', event.target.value)} required /></label></>}<div><button className="button primary" type="submit">Сохранить</button><button className="button text" type="button" onClick={cancel}>Отмена</button></div></form>;
+}
+
+export function AdminPage({ section }) {
+  const titles = { users: ['Пользователи', 'Управляйте статусом пользователей и просматривайте их активность.'], topics: ['Темы курса', 'Создавайте и публикуйте темы курса.'], materials: ['Материалы', 'Управляйте теорией и демо-материалами.'], tasks: ['Задания', 'Проверяйте эталоны и редактируйте прогрессивные подсказки.'], datasets: ['Наборы данных', 'Изменения набора сбросят связанные песочницы.'], stats: ['Статистика', 'Сводные показатели использования платформы.'] };
+  const [title, text] = titles[section];
+  return <Layout><PageTitle eyebrow="Администрирование" title={title} text={text} /><div className={styles.adminPage}><AdminNavigation section={section} />{section === 'users' ? <AdminUsers /> : section === 'stats' ? <AdminStats /> : <AdminContent resource={section} />}</div></Layout>;
 }
