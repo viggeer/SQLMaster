@@ -12,10 +12,10 @@ const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const schemaPath = path.resolve(currentDirectory, '../../../db/schema.sql');
 
 describe('db:schema', () => {
-  test('содержит семь таблиц, необходимые типы и ограничения', async () => {
+  test('содержит восемь таблиц, необходимые типы и ограничения', async () => {
     const schema = await readFile(schemaPath, 'utf8');
 
-    expect(schema.match(/CREATE TABLE IF NOT EXISTS/g)).toHaveLength(7);
+    expect(schema.match(/CREATE TABLE IF NOT EXISTS/g)).toHaveLength(8);
     expect(schema).toContain("`role` ENUM('student', 'admin')");
     expect(schema).toContain("`difficulty` ENUM('beginner', 'intermediate', 'advanced')");
     expect(schema).toContain("`status` ENUM('correct', 'incorrect', 'error')");
@@ -27,6 +27,7 @@ describe('db:schema', () => {
   test('задаёт правила удаления и все требуемые индексы', async () => {
     const schema = await readFile(schemaPath, 'utf8');
 
+    expect(schema).toContain('`fk_task_hints_task`\n    FOREIGN KEY (`task_id`) REFERENCES `sqlmaster`.`tasks` (`id`) ON DELETE CASCADE');
     expect(schema).toContain('`fk_submissions_user`\n    FOREIGN KEY (`user_id`) REFERENCES `sqlmaster`.`users` (`id`) ON DELETE CASCADE');
     expect(schema).toContain('`fk_submissions_task`\n    FOREIGN KEY (`task_id`) REFERENCES `sqlmaster`.`tasks` (`id`) ON DELETE RESTRICT');
     expect(schema).toContain('`fk_theory_materials_topic`\n    FOREIGN KEY (`topic_id`) REFERENCES `sqlmaster`.`topics` (`id`) ON DELETE CASCADE');
@@ -36,6 +37,7 @@ describe('db:schema', () => {
     expect(schema).toContain('`fk_sandboxes_user`\n    FOREIGN KEY (`user_id`) REFERENCES `sqlmaster`.`users` (`id`) ON DELETE CASCADE');
     expect(schema).toContain('`fk_sandboxes_dataset`\n    FOREIGN KEY (`dataset_id`) REFERENCES `sqlmaster`.`datasets` (`id`) ON DELETE CASCADE');
     expect(schema).toContain('`idx_theory_materials_topic_order` (`topic_id`, `order_index`)');
+    expect(schema).toContain('`uq_task_hints_task_step` (`task_id`, `step`)');
     expect(schema).toContain('`idx_tasks_topic_order` (`topic_id`, `order_index`)');
     expect(schema).toContain('`idx_tasks_difficulty` (`difficulty`)');
     expect(schema).toContain('`idx_submissions_user_submitted` (`user_id`, `submitted_at`)');

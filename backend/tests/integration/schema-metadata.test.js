@@ -18,7 +18,7 @@ describe('T1: фактическая схема sqlmaster', () => {
        ORDER BY TABLE_NAME`
     );
     expect(tables.map(({ TABLE_NAME: name }) => name)).toEqual([
-      'datasets', 'sandboxes', 'submissions', 'tasks', 'theory_materials', 'topics', 'users'
+      'datasets', 'sandboxes', 'submissions', 'task_hints', 'tasks', 'theory_materials', 'topics', 'users'
     ]);
 
     const [foreignKeys] = await connection.query(
@@ -32,6 +32,7 @@ describe('T1: фактическая схема sqlmaster', () => {
       { CONSTRAINT_NAME: 'fk_sandboxes_user', DELETE_RULE: 'CASCADE' },
       { CONSTRAINT_NAME: 'fk_submissions_task', DELETE_RULE: 'RESTRICT' },
       { CONSTRAINT_NAME: 'fk_submissions_user', DELETE_RULE: 'CASCADE' },
+      { CONSTRAINT_NAME: 'fk_task_hints_task', DELETE_RULE: 'CASCADE' },
       { CONSTRAINT_NAME: 'fk_tasks_dataset', DELETE_RULE: 'RESTRICT' },
       { CONSTRAINT_NAME: 'fk_tasks_topic', DELETE_RULE: 'RESTRICT' },
       { CONSTRAINT_NAME: 'fk_theory_materials_dataset', DELETE_RULE: 'RESTRICT' },
@@ -47,7 +48,7 @@ describe('T1: фактическая схема sqlmaster', () => {
       'idx_submissions_task', 'idx_submissions_user_submitted', 'idx_submissions_user_task_status',
       'idx_tasks_difficulty', 'idx_tasks_topic_order', 'idx_theory_materials_dataset',
       'idx_theory_materials_topic_order', 'PRIMARY', 'uq_datasets_code', 'uq_sandboxes_schema_name',
-      'uq_sandboxes_user_dataset', 'uq_users_email', 'uq_users_username'
+      'uq_sandboxes_user_dataset', 'uq_task_hints_task_step', 'uq_users_email', 'uq_users_username'
     ]));
   });
 });

@@ -89,6 +89,19 @@ CREATE TABLE IF NOT EXISTS `sqlmaster`.`tasks` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- SQLMASTER_STATEMENT
+CREATE TABLE IF NOT EXISTS `sqlmaster`.`task_hints` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `task_id` INT UNSIGNED NOT NULL,
+  `step` TINYINT UNSIGNED NOT NULL,
+  `content` TEXT NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_task_hints_task_step` (`task_id`, `step`),
+  CONSTRAINT `chk_task_hints_step` CHECK (`step` BETWEEN 1 AND 3),
+  CONSTRAINT `fk_task_hints_task`
+    FOREIGN KEY (`task_id`) REFERENCES `sqlmaster`.`tasks` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- SQLMASTER_STATEMENT
 CREATE TABLE IF NOT EXISTS `sqlmaster`.`submissions` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `user_id` INT UNSIGNED NOT NULL,

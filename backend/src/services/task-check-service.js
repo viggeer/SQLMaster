@@ -16,8 +16,9 @@ function taskPreview(task) {
 }
 
 export class TaskCheckService {
-  constructor({ Task, Dataset, Submission, sqlGuard, sqlExecutor, resultComparator, datasetService }) {
+  constructor({ Task, TaskHint, Dataset, Submission, sqlGuard, sqlExecutor, resultComparator, datasetService }) {
     this.Task = Task;
+    this.TaskHint = TaskHint;
     this.Dataset = Dataset;
     this.Submission = Submission;
     this.sqlGuard = sqlGuard;
@@ -53,11 +54,23 @@ export class TaskCheckService {
   async task(taskId, user) {
     const task = await this.publishedTask(taskId);
     const dataset = await this.dataset(task.datasetId);
-    const [schema, expectedResult] = await Promise.all([
+    const [schema, expectedResult, hints] = await Promise.all([
       this.datasetService.schemaOf(dataset.id, user),
-      this.sqlExecutor.run(task.referenceQuery, { context: 'readonly', schema: `ds_${dataset.code}` })
+      this.sqlExecutor.run(task.referenceQuery, { context: 'readonly', schema: `ds_${dataset.code}` }),
+      this.TaskHint.findAll({
+        where: { taskId: task.id },
+        attributes: ['step', 'content'],
+        order: [['step', 'ASC']]
+      })
     ]);
-    return { ...taskPreview(task), description: task.description, isOrderSignificant: task.isOrderSignificant, schema, expectedResult };
+    return {
+      ...taskPreview(task),
+      description: task.description,
+      isOrderSignificant: task.isOrderSignificant,
+      schema,
+      expectedResult,
+      hints
+    };
   }
 
   async run(taskId, sql) {

@@ -57,6 +57,12 @@ export function createModels(sequelize) {
     createdAt: { type: DataTypes.DATE, allowNull: false, field: 'created_at' },
     updatedAt: { type: DataTypes.DATE, allowNull: false, field: 'updated_at' }
   }, { ...commonOptions, tableName: 'tasks' });
+  const TaskHint = sequelize.define('TaskHint', {
+    id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
+    taskId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, field: 'task_id' },
+    step: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false },
+    content: { type: DataTypes.TEXT, allowNull: false }
+  }, { ...commonOptions, tableName: 'task_hints' });
   const Submission = sequelize.define('Submission', {
     id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
     userId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, field: 'user_id' },
@@ -83,6 +89,8 @@ export function createModels(sequelize) {
   Task.belongsTo(Topic, { foreignKey: 'topicId' });
   Dataset.hasMany(Task, { foreignKey: 'datasetId' });
   Task.belongsTo(Dataset, { foreignKey: 'datasetId' });
+  Task.hasMany(TaskHint, { foreignKey: 'taskId' });
+  TaskHint.belongsTo(Task, { foreignKey: 'taskId' });
   User.hasMany(Submission, { foreignKey: 'userId' });
   Submission.belongsTo(User, { foreignKey: 'userId' });
   Task.hasMany(Submission, { foreignKey: 'taskId' });
@@ -92,5 +100,5 @@ export function createModels(sequelize) {
   Dataset.hasMany(Sandbox, { foreignKey: 'datasetId' });
   Sandbox.belongsTo(Dataset, { foreignKey: 'datasetId' });
 
-  return { User, Topic, Dataset, TheoryMaterial, Task, Submission, Sandbox };
+  return { User, Topic, Dataset, TheoryMaterial, Task, TaskHint, Submission, Sandbox };
 }

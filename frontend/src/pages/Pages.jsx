@@ -174,17 +174,60 @@ export function MaterialPage() {
 }
 
 export function TasksPage() {
-  const [query, setQuery] = useState(''); const [level, setLevel] = useState('Все'); const [status, setStatus] = useState('Все'); const [topic, setTopic] = useState('Все темы');
-  const shown = useMemo(() => tasks.filter((task) => (level === 'Все' || task.level === level) && (status === 'Все' || task.status === status) && (topic === 'Все темы' || task.topic === topic) && task.title.toLowerCase().includes(query.toLowerCase())), [query, level, status, topic]);
-  return <Layout><PageTitle eyebrow="Практика" title="Задания" text="Решайте задачи в своём темпе. Мы проверим результат запроса и сохраним каждую попытку." /><div className={styles.tasksPage}><div className={styles.taskFilters}><label className={styles.search}>⌕<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти задание" /></label><div className={styles.segmented}>{['Все', 'Начальный', 'Средний'].map((value) => <button key={value} onClick={() => setLevel(value)} className={level === value ? styles.selected : ''}>{value}</button>)}</div><div className={styles.segmented}>{['Все', 'Не решено', 'Решено'].map((value) => <button key={value} onClick={() => setStatus(value)} className={status === value ? styles.selected : ''}>{value}</button>)}</div><select value={topic} onChange={(event) => setTopic(event.target.value)}><option>Все темы</option>{topics.map((item) => <option key={item.id}>{item.title}</option>)}</select></div><section className={styles.taskTable}><div className={styles.tableHead}><span /><span>ID</span><span>Задание</span><span>Тема</span><span>Уровень</span><span>Решения</span></div>{shown.map((task) => <Link to={`/tasks/${task.id}`} className={styles.taskRow} key={task.id}><i className={task.status === 'Решено' ? styles.rowDone : ''}>{task.status === 'Решено' ? '✓' : '○'}</i><span className={styles.taskId}>{String(task.id).padStart(2, '0')}</span><b>{task.title}<small>{task.status}</small></b><span>{task.topic}</span><em className={`tag ${task.level === 'Средний' ? 'warning' : ''}`}>{task.level}</em><span>{task.id * 3 + 4}</span></Link>)}{shown.length === 0 && <p className={styles.empty}>По выбранным фильтрам заданий не найдено.</p>}</section></div></Layout>;
+  const [query, setQuery] = useState('');
+  const [difficulty, setDifficulty] = useState('');
+  const [status, setStatus] = useState('');
+  const [topicId, setTopicId] = useState('');
+  const taskPath = useMemo(() => {
+    const params = new URLSearchParams();
+    if (difficulty) params.set('difficulty', difficulty);
+    if (status) params.set('status', status);
+    if (topicId) params.set('topicId', topicId);
+    return `/tasks${params.size ? `?${params}` : ''}`;
+  }, [difficulty, status, topicId]);
+  const { data, error } = useApiData(taskPath);
+  const { data: topicData } = useApiData('/topics');
+  const topicNames = useMemo(() => new Map((topicData?.topics ?? []).map((topic) => [topic.id, topic.title])), [topicData]);
+  const shown = useMemo(() => (data?.tasks ?? []).filter((task) => task.title.toLowerCase().includes(query.toLowerCase())), [data, query]);
+
+  return <Layout><PageTitle eyebrow="Практика" title="Задания" text="Решайте задачи в своём темпе. Мы проверим результат запроса и сохраним каждую попытку." /><div className={styles.tasksPage}><div className={styles.taskFilters}><label className={styles.search}>⌕<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти задание" /></label><div className={styles.segmented}>{[['', 'Все'], ['beginner', 'Начальный'], ['intermediate', 'Средний'], ['advanced', 'Продвинутый']].map(([value, label]) => <button key={value} onClick={() => setDifficulty(value)} className={difficulty === value ? styles.selected : ''}>{label}</button>)}</div><div className={styles.segmented}>{[['', 'Все'], ['unsolved', 'Не решено'], ['solved', 'Решено']].map(([value, label]) => <button key={value} onClick={() => setStatus(value)} className={status === value ? styles.selected : ''}>{label}</button>)}</div><select value={topicId} onChange={(event) => setTopicId(event.target.value)}><option value="">Все темы</option>{(topicData?.topics ?? []).map((topic) => <option value={topic.id} key={topic.id}>{topic.title}</option>)}</select></div>{(!data || error) ? <ContentState error={error} /> : <section className={styles.taskTable}><div className={styles.tableHead}><span /><span>ID</span><span>Задание</span><span>Тема</span><span>Уровень</span><span>Статус</span></div>{shown.map((task) => <Link to={`/tasks/${task.id}`} className={styles.taskRow} key={task.id}><i className={task.solved ? styles.rowDone : ''}>{task.solved ? '✓' : '○'}</i><span className={styles.taskId}>{String(task.id).padStart(2, '0')}</span><b>{task.title}<small>{task.solved ? 'Решено' : 'Не решено'}</small></b><span>{topicNames.get(task.topicId) ?? 'Тема курса'}</span><em className={`tag ${task.difficulty === 'intermediate' ? 'warning' : ''}`}>{difficultyNames[task.difficulty]}</em><span>{task.solved ? 'Решено' : 'Не решено'}</span></Link>)}{shown.length === 0 && <p className={styles.empty}>По выбранным фильтрам заданий не найдено.</p>}</section>}</div></Layout>;
 }
 
-export function TaskPage() { const { id } = useParams(); const location = useLocation(); const task = tasks.find((item) => item.id === Number(id)) ?? tasks[1]; const fallback = location.state?.fallback ?? '/tasks'; return <Layout><div className={styles.detailNavigation}><BackButton fallback={fallback} /><nav className={styles.breadcrumbs} aria-label="Хлебные крошки"><Link to="/tasks">Задания</Link><span>/</span><Link to="/topics/2">{task.topic}</Link><span>/</span><b>{task.title}</b></nav></div><div className={styles.taskDetail}><section><span className="tag warning">{task.level}</span><h1>{task.title}</h1><p className="lead">{task.description}</p><div className={styles.expected}><b>Ожидаемый результат</b><p>Запрос должен вернуть нужные столбцы. Порядок строк не важен.</p><span>2–60 строк</span></div><SqlWorkspace initialSql={task.sql} rows={task.expected} columns={['name', 'price']} checkable /></section><SchemaPanel /></div></Layout>; }
+export function TaskPage() {
+  const { id } = useParams();
+  const location = useLocation();
+  const fallback = location.state?.fallback ?? '/tasks';
+  const { data, error } = useApiData(`/tasks/${id}`);
+  const [openedHints, setOpenedHints] = useState(0);
 
-function SchemaPanel({ compact = false }) {
-  return <aside className={`${styles.schema} ${compact ? styles.compactSchema : ''}`}><div className={styles.schemaTitle}><b>{compact ? 'shop' : 'Схема данных'}</b>{compact && <span>База данных</span>}</div>{schema.map((table) => <details key={table.name} open={table.name === 'products'}><summary><ChevronDown size={14} strokeWidth={2} /><Table2 size={14} strokeWidth={2} />{table.name}</summary><div className={styles.fields}>{table.fields.map((field) => {
-    const [name, type, marker] = field.split(' ');
-    return <p key={field}>{marker === 'PK' ? <KeyRound className={styles.primaryKey} size={13} strokeWidth={2} aria-label="Первичный ключ" /> : marker === 'FK' ? <Link2 className={styles.foreignKey} size={13} strokeWidth={2} aria-label="Внешний ключ" /> : <i aria-hidden="true" />}<span>{name}</span><em>{type}</em></p>;
+  useEffect(() => setOpenedHints(0), [id]);
+
+  if (!data || error) {
+    return <Layout><div className={styles.detailNavigation}><BackButton fallback={fallback} /><span /></div><div className={styles.taskDetail}><ContentState error={error} /></div></Layout>;
+  }
+
+  const { task } = data;
+  const runTask = async (sql) => (await api.post(`/tasks/${id}/run`, { sql })).data.result;
+  const submitTask = async (sql) => (await api.post(`/tasks/${id}/submit`, { sql })).data;
+  const rowCount = task.expectedResult.rowCount;
+  const orderNote = task.isOrderSignificant ? 'Порядок строк важен.' : 'Порядок строк не важен.';
+
+  return <Layout><div className={styles.detailNavigation}><BackButton fallback={fallback} /><nav className={styles.breadcrumbs} aria-label="Хлебные крошки"><Link to="/tasks">Задания</Link><span>/</span><Link to={`/topics/${task.topicId}`}>Тема курса</Link><span>/</span><b>{task.title}</b></nav></div><div className={styles.taskDetail}><section><span className={`tag ${task.difficulty === 'intermediate' ? 'warning' : ''}`}>{difficultyNames[task.difficulty]}</span><h1>{task.title}</h1><p className="lead">{task.description}</p><div className={styles.expected}><b>Ожидаемый результат</b><p>{orderNote}</p><span>{rowCount} {rowCount === 1 ? 'строка' : 'строк'}</span><ResultTable rows={task.expectedResult.rows} columns={task.expectedResult.columns} truncated={task.expectedResult.truncated} /></div><SqlWorkspace initialSql={'SELECT\nFROM '} datasetCode={task.schema.code} onRun={runTask} onCheck={submitTask} checkable />{task.hints.length > 0 && <section className={styles.hints}><h2>Подсказки</h2>{task.hints.slice(0, openedHints).map((hint) => <article key={hint.step}><b>Подсказка {hint.step}</b><p>{hint.content}</p></article>)}{openedHints < task.hints.length && <article><b>Подсказка {task.hints[openedHints].step}</b><button className="button secondary" onClick={() => setOpenedHints((count) => count + 1)}>Открыть подсказку</button></article>}</section>}</section><SchemaPanel schemaData={task.schema} /></div></Layout>;
+}
+
+function SchemaPanel({ compact = false, schemaData }) {
+  const tables = schemaData?.tables ?? schema.map((table) => ({
+    name: table.name,
+    columns: table.fields.map((field) => {
+      const [name, type, marker] = field.split(' ');
+      return { name, type, key: marker === 'PK' ? 'PRI' : marker === 'FK' ? 'MUL' : '' };
+    }),
+    foreignKeys: []
+  }));
+
+  return <aside className={`${styles.schema} ${compact ? styles.compactSchema : ''}`}><div className={styles.schemaTitle}><b>{compact ? (schemaData?.code ?? 'shop') : 'Схема данных'}</b>{compact && <span>База данных</span>}</div>{tables.map((table, tableIndex) => <details key={table.name} open={tableIndex === 0}><summary><ChevronDown size={14} strokeWidth={2} /><Table2 size={14} strokeWidth={2} />{table.name}</summary><div className={styles.fields}>{table.columns.map((field) => {
+    const foreignKey = table.foreignKeys.find((key) => key.column === field.name);
+    return <p key={field.name}>{field.key === 'PRI' ? <KeyRound className={styles.primaryKey} size={13} strokeWidth={2} aria-label="Первичный ключ" /> : foreignKey ? <Link2 className={styles.foreignKey} size={13} strokeWidth={2} aria-label="Внешний ключ" /> : <i aria-hidden="true" />}<span>{field.name}</span><em>{field.type}</em></p>;
   })}</div></details>)}</aside>;
 }
 

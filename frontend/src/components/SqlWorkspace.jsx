@@ -66,7 +66,7 @@ function SqlEditor({ value, onChange, onRun }) {
   return <div className={styles.codeEditor} ref={host} />;
 }
 
-export function SqlWorkspace({ initialSql, rows, columns, checkable = false, datasetCode = 'shop', onRun }) {
+export function SqlWorkspace({ initialSql, rows, columns, checkable = false, datasetCode = 'shop', onRun, onCheck }) {
   const [sqlCode, setSqlCode] = useState(initialSql);
   const [result, setResult] = useState(null);
   const [message, setMessage] = useState('');
@@ -93,10 +93,25 @@ export function SqlWorkspace({ initialSql, rows, columns, checkable = false, dat
     }
   };
 
-  const check = () => {
-    setResult({ rows, columns: columns ?? ['id', 'name', 'price'], rowCount: rows.length, executionTimeMs: 18 });
-    setMessage('✓ Верно! Решение сохранено в истории попыток.');
+  const check = async () => {
+    setMessage('');
+    setIsRunning(true);
+    try {
+      if (!onCheck) {
+        setResult({ rows, columns: columns ?? ['id', 'name', 'price'], rowCount: rows.length, executionTimeMs: 18 });
+        setMessage('✓ Верно! Решение сохранено в истории попыток.');
+        return;
+      }
+      const response = await onCheck(sqlCode);
+      setResult(response.result ?? null);
+      setMessage(`${response.status === 'correct' ? '✓ ' : ''}${response.feedback}`);
+    } catch (error) {
+      setResult(null);
+      setMessage(apiErrorMessage(error));
+    } finally {
+      setIsRunning(false);
+    }
   };
 
-  return <div className={styles.workspace}><div className={styles.editorHead}><span><i /> SQL</span><span className={styles.dataset}>Набор данных: {datasetCode}</span></div><SqlEditor key={initialSql} value={sqlCode} onChange={setSqlCode} onRun={run} /><div className={styles.actions}><button className="button secondary" onClick={run} disabled={isRunning}>{isRunning ? 'Выполняем…' : '▷ Выполнить'}</button>{checkable && <button className="button primary" onClick={check} disabled={isRunning}>✓ Проверить</button>}</div>{message && <div className={message.startsWith('✓') ? `${styles.notice} ${styles.correct}` : styles.notice} role="status">{message}</div>}{result && <ResultTable rows={result.rows} columns={result.columns} truncated={result.truncated} />}</div>;
+  return <div className={styles.workspace}><div className={styles.editorHead}><span><i /> SQL</span><span className={styles.dataset}>Набор данных: {datasetCode}</span></div><SqlEditor key={initialSql} value={sqlCode} onChange={setSqlCode} onRun={run} /><div className={styles.actions}><button className="button secondary" onClick={run} disabled={isRunning}>{isRunning ? 'Выполняем…' : '▷ Выполнить'}</button>{checkable && <button className="button primary" onClick={check} disabled={isRunning}>{isRunning ? 'Проверяем…' : '✓ Проверить'}</button>}</div>{message && <div className={message.startsWith('✓') ? `${styles.notice} ${styles.correct}` : styles.notice} role="status">{message}</div>}{result && <ResultTable rows={result.rows} columns={result.columns} truncated={result.truncated} />}</div>;
 }
