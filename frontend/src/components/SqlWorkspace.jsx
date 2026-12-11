@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { sql } from '@codemirror/lang-sql';
+import { EditorState } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
+import { useEffect, useRef, useState } from 'react';
 
 import { apiErrorMessage } from '../api/client';
 import styles from './SqlWorkspace.module.css';
@@ -7,20 +11,12 @@ function columnName(column) {
   return typeof column === 'string' ? column : column.name;
 }
 
-export function ResultTable({ rows = [], columns = [] }) {
-  return <div className={styles.tableWrap}><table><thead><tr>{columns.map((column) => <th key={columnName(column)}>{columnName(column)}</th>)}</tr></thead><tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((value, cellIndex) => <td key={cellIndex}>{value === null ? 'NULL' : String(value)}</td>)}</tr>)}</tbody></table></div>;
-}
+export function ResultTable({ rows = [], columns = [], truncated = false }) {
+  if (columns.length === 0) {
+    return null;
+  }
 
-function escapeHtml(value) {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
-
-function highlightSql(sql) {
-  return escapeHtml(sql)
-    .replace(/(--.*$)/gm, '<span class="comment">$1</span>')
-    .replace(/('(?:[^']|'')*')/g, '<span class="string">$1</span>')
-    .replace(/\b(SELECT|FROM|WHERE|GROUP BY|HAVING|LIMIT|JOIN|LEFT|RIGHT|INNER|ON|AS|AND|OR|NOT|IS|NULL|ASC|DESC|INSERT|UPDATE|DELETE|VALUES|SET|CREATE|TABLE)\b/gi, '<span class="keyword">$1</span>')
-    .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="number">$1</span>');
+  return <><div className={styles.tableWrap}><table><thead><tr>{columns.map((column, index) => <th key={`${columnName(column)}-${index}`}>{columnName(column)}</th>)}</tr></thead><tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((value, cellIndex) => <td key={cellIndex}>{value === null ? 'NULL' : String(value)}</td>)}</tr>)}</tbody></table></div>{truncated && <p className={styles.truncated}>Показаны первые 1000 строк результата.</p>}</>;
 }
 
 function resultMessage(result) {
@@ -30,15 +26,54 @@ function resultMessage(result) {
   return `Запрос выполнен за ${result.executionTimeMs} мс · ${result.rowCount} ${result.rowCount === 1 ? 'строка' : 'строк'}`;
 }
 
+function SqlEditor({ value, onChange, onRun }) {
+  const host = useRef(null);
+  const onChangeRef = useRef(onChange);
+  const onRunRef = useRef(onRun);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    onRunRef.current = onRun;
+  }, [onChange, onRun]);
+
+  useEffect(() => {
+    const view = new EditorView({
+      state: EditorState.create({
+        doc: value,
+        extensions: [
+          sql(),
+          syntaxHighlighting(defaultHighlightStyle),
+          EditorView.theme({
+            '&': { backgroundColor: '#1e2a33', color: '#d9e6e1' },
+            '.cm-gutters': { backgroundColor: '#19242c', color: '#71817d', border: '0' },
+            '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'rgba(132, 215, 192, .08)' },
+            '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'rgba(132, 215, 192, .3)' },
+            '.cm-cursor': { borderLeftColor: '#f8fffc' }
+          }),
+          keymap.of([{ key: 'Mod-Enter', run: () => { onRunRef.current(); return true; } }]),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) {
+              onChangeRef.current(update.state.doc.toString());
+            }
+          })
+        ]
+      }),
+      parent: host.current
+    });
+    return () => view.destroy();
+  }, []);
+
+  return <div className={styles.codeEditor} ref={host} />;
+}
+
 export function SqlWorkspace({ initialSql, rows, columns, checkable = false, datasetCode = 'shop', onRun }) {
-  const [sql, setSql] = useState(initialSql);
+  const [sqlCode, setSqlCode] = useState(initialSql);
   const [result, setResult] = useState(null);
   const [message, setMessage] = useState('');
   const [isRunning, setIsRunning] = useState(false);
-  const highlightedSql = useMemo(() => highlightSql(sql), [sql]);
 
   useEffect(() => {
-    setSql(initialSql);
+    setSqlCode(initialSql);
     setResult(null);
     setMessage('');
   }, [initialSql]);
@@ -47,7 +82,7 @@ export function SqlWorkspace({ initialSql, rows, columns, checkable = false, dat
     setMessage('');
     setIsRunning(true);
     try {
-      const nextResult = onRun ? await onRun(sql) : { rows, columns: columns ?? ['id', 'name', 'price'], rowCount: rows.length, executionTimeMs: 18 };
+      const nextResult = onRun ? await onRun(sqlCode) : { rows, columns: columns ?? ['id', 'name', 'price'], rowCount: rows.length, executionTimeMs: 18 };
       setResult(nextResult);
       setMessage(resultMessage(nextResult));
     } catch (error) {
@@ -59,9 +94,9 @@ export function SqlWorkspace({ initialSql, rows, columns, checkable = false, dat
   };
 
   const check = () => {
-    setResult({ rows, columns, rowCount: rows.length, executionTimeMs: 18 });
+    setResult({ rows, columns: columns ?? ['id', 'name', 'price'], rowCount: rows.length, executionTimeMs: 18 });
     setMessage('✓ Верно! Решение сохранено в истории попыток.');
   };
 
-  return <div className={styles.workspace}><div className={styles.editorHead}><span><i /> SQL</span><span className={styles.dataset}>Набор данных: {datasetCode}</span></div><div className={styles.codeEditor}><pre aria-hidden="true" dangerouslySetInnerHTML={{ __html: `${highlightedSql}\n` }} /><textarea aria-label="SQL-запрос" spellCheck="false" value={sql} onChange={(event) => setSql(event.target.value)} /></div><div className={styles.actions}><button className="button secondary" onClick={run} disabled={isRunning}>{isRunning ? 'Выполняем…' : '▷ Выполнить'}</button>{checkable && <button className="button primary" onClick={check} disabled={isRunning}>✓ Проверить</button>}</div>{message && <div className={message.startsWith('✓') ? `${styles.notice} ${styles.correct}` : styles.notice} role="status">{message}</div>}{result?.columns?.length > 0 && <ResultTable rows={result.rows} columns={result.columns} />}</div>;
+  return <div className={styles.workspace}><div className={styles.editorHead}><span><i /> SQL</span><span className={styles.dataset}>Набор данных: {datasetCode}</span></div><SqlEditor key={initialSql} value={sqlCode} onChange={setSqlCode} onRun={run} /><div className={styles.actions}><button className="button secondary" onClick={run} disabled={isRunning}>{isRunning ? 'Выполняем…' : '▷ Выполнить'}</button>{checkable && <button className="button primary" onClick={check} disabled={isRunning}>✓ Проверить</button>}</div>{message && <div className={message.startsWith('✓') ? `${styles.notice} ${styles.correct}` : styles.notice} role="status">{message}</div>}{result && <ResultTable rows={result.rows} columns={result.columns} truncated={result.truncated} />}</div>;
 }
