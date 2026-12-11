@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { ResultComparator } from './result-comparator.js';
+
 const hintSchema = z.object({
   step: z.number().int().min(1).max(3),
   content: z.string().trim().min(1)
@@ -77,8 +79,8 @@ export async function readCourseDefinition(contentDirectory, read = readFile) {
 }
 
 export class CourseSeedService {
-  constructor({ contentDirectory, Dataset, contentService, read = readFile }) {
-    Object.assign(this, { contentDirectory, Dataset, contentService, read });
+  constructor({ contentDirectory, Dataset, contentService, read = readFile, resultComparator = new ResultComparator() }) {
+    Object.assign(this, { contentDirectory, Dataset, contentService, read, resultComparator });
   }
 
   async seed() {
@@ -98,7 +100,7 @@ export class CourseSeedService {
       const topic = await this.upsertTopic(topicDefinition, existingTopics);
       const materials = await this.upsertMaterials(topic, topicDefinition.materials, dataset.id, existingMaterials);
       materialCount += materials;
-      const tasks = await this.upsertTasks(topic, topicDefinition.tasks, dataset.id, existingTasks);
+      const tasks = await this.upsertTasks(topic, topicDefinition.tasks, dataset, existingTasks);
       taskCount += tasks;
     }
 
@@ -128,17 +130,30 @@ export class CourseSeedService {
     return definitions.length;
   }
 
-  async upsertTasks(topic, definitions, datasetId, existingTasks) {
+  async upsertTasks(topic, definitions, dataset, existingTasks) {
     for (const definition of definitions) {
-      const attributes = { ...definition, topicId: topic.id, datasetId };
+      const attributes = { ...definition, topicId: topic.id, datasetId: dataset.id };
       const existing = existingTasks.find((task) => task.topicId === topic.id
         && task.title === definition.title && task.orderIndex === definition.orderIndex);
-      if (existing) {
-        await this.contentService.updateTask(existing.id, attributes);
-      } else {
-        await this.contentService.createTask(attributes);
-      }
+      const task = existing
+        ? await this.contentService.updateTask(existing.id, attributes)
+        : await this.contentService.createTask(attributes);
+      await this.verifyIncorrectQueries(definition, task.expectedResult, dataset.code);
     }
     return definitions.length;
+  }
+
+  async verifyIncorrectQueries(definition, expectedResult, datasetCode) {
+    for (const sql of definition.incorrectQueries) {
+      this.contentService.sqlGuard.validate(sql, 'readonly');
+      const actualResult = await this.contentService.sqlExecutor.run(sql, {
+        context: 'readonly',
+        schema: `ds_${datasetCode}`
+      });
+      const comparison = this.resultComparator.compare(actualResult, expectedResult, definition.isOrderSignificant);
+      if (comparison.status !== 'incorrect') {
+        throw new Error(`Некорректный проверочный запрос задания «${definition.title}» должен дать статус incorrect.`);
+      }
+    }
   }
 }

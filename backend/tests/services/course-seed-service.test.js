@@ -37,16 +37,17 @@ function read(filePath) {
   throw new Error('Файл не найден.');
 }
 
-function createContentService(existing = {}) {
+function createContentService(existing = {}, actualResult = { columns: [{ name: 'id', type: 'INT' }], rows: [[2]], truncated: false }) {
   const calls = [];
   let nextId = 10;
+  const expectedResult = { columns: [{ name: 'id', type: 'INT' }], rows: [[1]], truncated: false };
   const create = (name) => async (attributes) => {
-    const result = { id: nextId++, ...attributes };
+    const result = { id: nextId++, ...attributes, ...(name === 'createTask' ? { expectedResult } : {}) };
     calls.push([name, result]);
     return result;
   };
   const update = (name) => async (id, attributes) => {
-    const result = { id, ...attributes };
+    const result = { id, ...attributes, ...(name === 'updateTask' ? { expectedResult } : {}) };
     calls.push([name, result]);
     return result;
   };
@@ -60,7 +61,9 @@ function createContentService(existing = {}) {
     createMaterial: create('createMaterial'),
     updateMaterial: update('updateMaterial'),
     createTask: create('createTask'),
-    updateTask: update('updateTask')
+    updateTask: update('updateTask'),
+    sqlGuard: { validate: () => undefined },
+    sqlExecutor: { run: async () => actualResult }
   };
 }
 
@@ -116,5 +119,17 @@ describe('CourseSeedService', () => {
     });
 
     await expect(service.seed()).rejects.toThrow('набор данных «shop» не найден');
+  });
+
+  test('отклоняет проверочный запрос, совпадающий с эталоном', async () => {
+    const identicalResult = { columns: [{ name: 'id', type: 'INT' }], rows: [[1]], truncated: false };
+    const service = new CourseSeedService({
+      contentDirectory,
+      Dataset: { findOne: async () => ({ id: 3, code: 'shop' }) },
+      contentService: createContentService({}, identicalResult),
+      read
+    });
+
+    await expect(service.seed()).rejects.toThrow('должен дать статус incorrect');
   });
 });
