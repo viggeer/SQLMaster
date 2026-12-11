@@ -63,7 +63,7 @@ sqlmaster/
   docs/                         # PROJECT_SPEC.md, ARCHITECTURE.md, DEVELOPMENT_PLAN.md
   CLAUDE.md                     # инструкции для Claude Code (в корне)
 ```
-Модули backend: `auth`, `users`, `content` (темы/материалы/поиск), `datasets`, `tasks`, `sql` (guard, executor, sandbox manager, comparator), `progress`, `admin`. Модули frontend: соответствуют страницам P-01…P-14.
+Модули backend: `auth`, `users`, `content` (темы/материалы/поиск), `datasets`, `tasks`, `sql` (guard, executor, sandbox manager, comparator), `progress`, `admin`. Модули frontend: соответствуют страницам P-01…P-14; общий Axios-клиент обращается к `/api` с cookie, а `AuthContext` восстанавливает сессию через `/users/me` и используется защищёнными маршрутами.
 
 ## 3. Развёртывание (локально, D-11)
 Один компьютер (Windows 10/11): MySQL 8.0 (служба Windows), Node.js 22 (backend, порт 3000), Vite dev-сервер (5173, прокси на 3000). Скрипты проекта — на Node.js, без bash; пути через `path`; переводы строк — LF (`.gitattributes`). Продакшн-вариант: `vite build`, статика отдаётся Express. Конфигурация — `.env` (строки подключения четырёх учётных записей, `JWT_SECRET`, `SANDBOX_SECRET`, лимиты). Для локальных хостов MySQL (`localhost`, `127.0.0.1`, `::1`) соединения могут включать `allowPublicKeyRetrieval` для `caching_sha2_password`; для удалённых хостов этот параметр выключен. Первичная настройка (npm-скрипты): `db:accounts` (учётные записи и права, выполняется под административной учётной записью MySQL) → `db:schema` → `datasets:apply shop` → `seed:admin` (логин/пароль администратора из `.env`) → `seed:course`. Адрес сервера и хост учётных записей (`DB_HOST`, `DB_ACCOUNT_HOST`, по умолчанию `localhost`) задаются в `.env`. Docker не обязателен.

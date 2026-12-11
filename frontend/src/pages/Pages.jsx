@@ -1,8 +1,10 @@
 import { ChevronDown, KeyRound, Link2, Table2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { apiErrorMessage } from '../api/client';
 import { BackButton, Layout, PageTitle, PublicHeader } from '../components/Layout';
 import { ResultTable, SqlWorkspace } from '../components/SqlWorkspace';
+import { useAuth } from '../context/AuthContext';
 import { demoRows, schema, tasks, topics } from '../mockData';
 import styles from './Pages.module.css';
 
@@ -49,8 +51,53 @@ export function HomePage() {
 }
 
 export function AuthPage({ register = false }) {
-  const [done, setDone] = useState(false); const navigate = useNavigate();
-  return <div className={styles.authPage}><Link className={styles.authLogo} to="/"><img src="/images/favicon.svg" alt="SQLMaster" /></Link><section className={styles.authCard}><p className="eyebrow">{register ? 'Первый шаг' : 'С возвращением'}</p><h1>{register ? 'Создайте аккаунт' : 'Войдите в SQLMaster'}</h1><p className="muted">{register ? 'Сохраняйте решения и отслеживайте свой прогресс.' : 'Продолжите обучение с того места, где остановились.'}</p>{done ? <div className={styles.formSuccess}>✓ Готово! В прототипе аккаунт не создаётся.<button className="button primary" onClick={() => navigate('/topics')}>Перейти к курсу</button></div> : <form onSubmit={(event) => { event.preventDefault(); setDone(true); }}>{register && <label>Имя пользователя<input required placeholder="anna_sql" /></label>}<label>Электронная почта<input required type="email" placeholder="you@example.ru" /></label><label>Пароль<input required type="password" minLength="8" placeholder="Не менее 8 символов" /></label><button className="button primary" type="submit">{register ? 'Создать аккаунт' : 'Войти'} →</button></form>}<p className={styles.switch}>{register ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'} <Link to={register ? '/login' : '/register'}>{register ? 'Войти' : 'Зарегистрироваться'}</Link></p></section></div>;
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { login, register: signUp } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const destination = location.state?.from?.pathname ?? '/topics';
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const credentials = {
+      email: form.get('email'),
+      password: form.get('password')
+    };
+
+    if (register) {
+      credentials.username = form.get('username');
+    }
+
+    setError('');
+    setIsSubmitting(true);
+    try {
+      await (register ? signUp(credentials) : login(credentials));
+      navigate(destination, { replace: true });
+    } catch (requestError) {
+      setError(apiErrorMessage(requestError, 'Не удалось войти. Повторите попытку.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return <div className={styles.authPage}>
+    <Link className={styles.authLogo} to="/"><img src="/images/favicon.svg" alt="SQLMaster" /></Link>
+    <section className={styles.authCard}>
+      <p className="eyebrow">{register ? 'Первый шаг' : 'С возвращением'}</p>
+      <h1>{register ? 'Создайте аккаунт' : 'Войдите в SQLMaster'}</h1>
+      <p className="muted">{register ? 'Сохраняйте решения и отслеживайте свой прогресс.' : 'Продолжите обучение с того места, где остановились.'}</p>
+      <form onSubmit={submit}>
+        {register && <label>Имя пользователя<input name="username" required minLength="3" maxLength="30" pattern="[A-Za-z0-9_]+" placeholder="anna_sql" /></label>}
+        <label>Электронная почта<input name="email" required type="email" maxLength="100" placeholder="you@example.ru" /></label>
+        <label>Пароль<input name="password" required type="password" minLength="8" maxLength="72" placeholder="Не менее 8 символов" /></label>
+        {error && <p className={styles.formError} role="alert">{error}</p>}
+        <button className="button primary" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Отправляем…' : register ? 'Создать аккаунт →' : 'Войти →'}</button>
+      </form>
+      <p className={styles.switch}>{register ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'} <Link to={register ? '/login' : '/register'} state={location.state}>{register ? 'Войти' : 'Зарегистрироваться'}</Link></p>
+    </section>
+  </div>;
 }
 
 export function TopicsPage() {

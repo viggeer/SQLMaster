@@ -13,7 +13,7 @@ export default function App() {
     <Route path="/register" element={<GuestRoute><AuthPage register /></GuestRoute>} />
     <Route path="/topics" element={protectedPage(TopicsPage)} />
     <Route path="/topics/:id" element={protectedPage(TopicPage)} />
-    <Route path="/materials/:id" element={protectedPage(MaterialPage)} />
+    <Route path="/materials/:id" element={<MaterialPage />} />
     <Route path="/tasks" element={protectedPage(TasksPage)} />
     <Route path="/tasks/:id" element={protectedPage(TaskPage)} />
     <Route path="/sandbox" element={protectedPage(SandboxPage)} />
