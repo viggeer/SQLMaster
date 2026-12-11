@@ -13,6 +13,19 @@ describe('T7: Sequelize-модели', () => {
     await sequelize?.close();
   });
 
+  test('обязательные временные поля получают значения при создании записи', async () => {
+    const { User } = createModels(sequelize);
+    const user = User.build({
+      username: 'student_1',
+      email: 'student@example.test',
+      passwordHash: 'hash'
+    });
+
+    await expect(user.validate()).resolves.toBe(user);
+    expect(user.createdAt).toBeInstanceOf(Date);
+    expect(user.updatedAt).toBeInstanceOf(Date);
+  });
+
   test('поля моделей совпадают с фактическими таблицами', async () => {
     const models = createModels(sequelize);
 

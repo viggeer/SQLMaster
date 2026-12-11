@@ -11,8 +11,8 @@ export function createModels(sequelize) {
     passwordHash: { type: DataTypes.STRING(255), allowNull: false, field: 'password_hash' },
     role: { type: DataTypes.ENUM('student', 'admin'), allowNull: false, defaultValue: 'student' },
     isBlocked: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'is_blocked' },
-    createdAt: { type: DataTypes.DATE, allowNull: false, field: 'created_at' },
-    updatedAt: { type: DataTypes.DATE, allowNull: false, field: 'updated_at' },
+    createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'created_at' },
+    updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'updated_at' },
     lastLoginAt: { type: DataTypes.DATE, allowNull: true, field: 'last_login_at' }
   }, { ...commonOptions, tableName: 'users' });
   const Topic = sequelize.define('Topic', {
@@ -28,8 +28,8 @@ export function createModels(sequelize) {
     title: { type: DataTypes.STRING(100), allowNull: false },
     description: { type: DataTypes.TEXT, allowNull: false },
     initScript: { type: DataTypes.TEXT('medium'), allowNull: false, field: 'init_script' },
-    createdAt: { type: DataTypes.DATE, allowNull: false, field: 'created_at' },
-    updatedAt: { type: DataTypes.DATE, allowNull: false, field: 'updated_at' }
+    createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'created_at' },
+    updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'updated_at' }
   }, { ...commonOptions, tableName: 'datasets' });
   const TheoryMaterial = sequelize.define('TheoryMaterial', {
     id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
@@ -40,8 +40,8 @@ export function createModels(sequelize) {
     orderIndex: { type: DataTypes.INTEGER, allowNull: false, field: 'order_index' },
     isDemo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'is_demo' },
     isPublished: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: 'is_published' },
-    createdAt: { type: DataTypes.DATE, allowNull: false, field: 'created_at' },
-    updatedAt: { type: DataTypes.DATE, allowNull: false, field: 'updated_at' }
+    createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'created_at' },
+    updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'updated_at' }
   }, { ...commonOptions, tableName: 'theory_materials' });
   const Task = sequelize.define('Task', {
     id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
@@ -54,8 +54,8 @@ export function createModels(sequelize) {
     isOrderSignificant: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'is_order_significant' },
     orderIndex: { type: DataTypes.INTEGER, allowNull: false, field: 'order_index' },
     isPublished: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: 'is_published' },
-    createdAt: { type: DataTypes.DATE, allowNull: false, field: 'created_at' },
-    updatedAt: { type: DataTypes.DATE, allowNull: false, field: 'updated_at' }
+    createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'created_at' },
+    updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'updated_at' }
   }, { ...commonOptions, tableName: 'tasks' });
   const TaskHint = sequelize.define('TaskHint', {
     id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
@@ -71,14 +71,14 @@ export function createModels(sequelize) {
     status: { type: DataTypes.ENUM('correct', 'incorrect', 'error'), allowNull: false },
     feedback: { type: DataTypes.TEXT, allowNull: true },
     executionTimeMs: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true, field: 'execution_time_ms' },
-    submittedAt: { type: DataTypes.DATE, allowNull: false, field: 'submitted_at' }
+    submittedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'submitted_at' }
   }, { ...commonOptions, tableName: 'submissions' });
   const Sandbox = sequelize.define('Sandbox', {
     id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
     userId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, field: 'user_id' },
     datasetId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, field: 'dataset_id' },
     schemaName: { type: DataTypes.STRING(64), allowNull: false, field: 'schema_name' },
-    createdAt: { type: DataTypes.DATE, allowNull: false, field: 'created_at' }
+    createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW, field: 'created_at' }
   }, { ...commonOptions, tableName: 'sandboxes' });
 
   Topic.hasMany(TheoryMaterial, { foreignKey: 'topicId' });
