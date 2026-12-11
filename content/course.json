@@ -1,4 +1,114 @@
 {
   "datasetCode": "shop",
-  "topics": []
+  "topics": [
+    {
+      "title": "Введение в БД и SELECT",
+      "description": "Начните работу аналитика с чтения данных каталога и клиентов.",
+      "orderIndex": 1,
+      "isPublished": true,
+      "materials": [
+        {"title":"Данные и первый запрос","file":"01-data-select.md","orderIndex":1,"isDemo":true,"isPublished":true},
+        {"title":"Столбцы, псевдонимы и DISTINCT","file":"02-columns-distinct.md","orderIndex":2,"isDemo":true,"isPublished":true}
+      ],
+      "tasks": [
+        {"title":"Карточки каталога","description":"Для витрины каталога выведите идентификатор и название каждого товара: столбцы `id`, `name`, по возрастанию `id`.","difficulty":"beginner","referenceQuery":"SELECT id, name FROM products ORDER BY id","isOrderSignificant":true,"orderIndex":1,"isPublished":true,"hints":[{"step":1,"content":"Начните с таблицы товаров."},{"step":2,"content":"Выберите два нужных столбца и задайте порядок идентификаторов."}],"incorrectQueries":["SELECT name FROM products ORDER BY id"]},
+        {"title":"Корневые категории","description":"Выведите идентификатор и название категорий верхнего уровня: `id`, `name`, по возрастанию `id`.","difficulty":"beginner","referenceQuery":"SELECT id, name FROM categories WHERE parent_id IS NULL ORDER BY id","isOrderSignificant":true,"orderIndex":2,"isPublished":true,"hints":[{"step":1,"content":"У верхней категории нет родительской категории."},{"step":2,"content":"Для отсутствующего значения используйте специальную проверку NULL."}],"incorrectQueries":["SELECT id, name FROM categories ORDER BY id"]},
+        {"title":"Статусы товаров","description":"Выведите все различные значения признака активности товара в одном столбце `is_active`.","difficulty":"beginner","referenceQuery":"SELECT DISTINCT is_active FROM products ORDER BY is_active","isOrderSignificant":true,"orderIndex":3,"isPublished":true,"hints":[{"step":1,"content":"Повторяющиеся значения нужно убрать."},{"step":2,"content":"Примените DISTINCT к одному столбцу."}],"incorrectQueries":["SELECT is_active FROM products"]},
+        {"title":"Первые покупатели","description":"Выведите первые десять покупателей по идентификатору: `id`, `first_name`, `last_name`.","difficulty":"beginner","referenceQuery":"SELECT id, first_name, last_name FROM customers ORDER BY id LIMIT 10","isOrderSignificant":true,"orderIndex":4,"isPublished":true,"hints":[{"step":1,"content":"Источник — таблица покупателей."},{"step":2,"content":"После сортировки ограничьте выдачу десятью строками."}],"incorrectQueries":["SELECT id, first_name, last_name FROM customers LIMIT 10"]}
+      ]
+    },
+    {
+      "title": "Фильтрация, сортировка и NULL",
+      "description": "Отбирайте строки для рабочих срезов каталога и заказов.",
+      "orderIndex": 2,
+      "isPublished": true,
+      "materials": [
+        {"title":"Условия WHERE","file":"03-where-null.md","orderIndex":1,"isDemo":true,"isPublished":true},
+        {"title":"Сортировка и ограничение выдачи","file":"04-order-limit.md","orderIndex":2,"isDemo":false,"isPublished":true}
+      ],
+      "tasks": [
+        {"title":"Товары среднего ценового диапазона","description":"Выведите `id`, `name`, `price` товаров с ценой от 30000 до 70000 включительно, по возрастанию цены и идентификатора.","difficulty":"beginner","referenceQuery":"SELECT id, name, price FROM products WHERE price BETWEEN 30000 AND 70000 ORDER BY price, id","isOrderSignificant":true,"orderIndex":1,"isPublished":true,"hints":[{"step":1,"content":"Нужен диапазон с включёнными границами."},{"step":2,"content":"Для диапазона подходит BETWEEN."}],"incorrectQueries":["SELECT id, name, price FROM products WHERE price > 30000 AND price < 70000"]},
+        {"title":"Покупатели без города","description":"Выведите `id`, `first_name`, `last_name` покупателей, у которых не указан город, по `id`.","difficulty":"beginner","referenceQuery":"SELECT id, first_name, last_name FROM customers WHERE city IS NULL ORDER BY id","isOrderSignificant":true,"orderIndex":2,"isPublished":true,"hints":[{"step":1,"content":"Искомое значение отсутствует, а не равно пустой строке."},{"step":2,"content":"Проверьте столбец city конструкцией IS NULL."}],"incorrectQueries":["SELECT id, first_name, last_name FROM customers WHERE city = NULL"]},
+        {"title":"Товары со словом «Ноутбук»","description":"Выведите `id` и `name` товаров, название которых начинается со слова «Ноутбук», по `id`.","difficulty":"beginner","referenceQuery":"SELECT id, name FROM products WHERE name LIKE 'Ноутбук%' ORDER BY id","isOrderSignificant":true,"orderIndex":3,"isPublished":true,"hints":[{"step":1,"content":"Сравнение должно учитывать начало текста."},{"step":2,"content":"Используйте LIKE и символ подстановки после слова."}],"incorrectQueries":["SELECT id, name FROM products WHERE name = 'Ноутбук'"]},
+        {"title":"Незавершённые заказы","description":"Выведите `id`, `status` заказов со статусом `new` или `paid`, по `id`.","difficulty":"beginner","referenceQuery":"SELECT id, status FROM orders WHERE status IN ('new', 'paid') ORDER BY id","isOrderSignificant":true,"orderIndex":4,"isPublished":true,"hints":[{"step":1,"content":"Нужно оставить два конкретных статуса."},{"step":2,"content":"Для списка значений используйте IN."}],"incorrectQueries":["SELECT id, status FROM orders WHERE status = 'new' AND status = 'paid'"]},
+        {"title":"Лидеры по остаткам","description":"Выведите пять товаров с наибольшим остатком: `id`, `name`, `stock`; при равенстве используйте меньший `id`.","difficulty":"beginner","referenceQuery":"SELECT id, name, stock FROM products ORDER BY stock DESC, id ASC LIMIT 5","isOrderSignificant":true,"orderIndex":5,"isPublished":true,"hints":[{"step":1,"content":"Сначала определите правило сортировки по остаткам."},{"step":2,"content":"Первые строки после сортировки ограничьте LIMIT."}],"incorrectQueries":["SELECT id, name, stock FROM products ORDER BY stock ASC LIMIT 5"]}
+      ]
+    },
+    {
+      "title": "Выражения и функции",
+      "description": "Подготавливайте вычисляемые показатели для витрины и отчётов.",
+      "orderIndex": 3,
+      "isPublished": true,
+      "materials": [{"title":"Выражения и функции","file":"05-expressions.md","orderIndex":1,"isDemo":false,"isPublished":true}],
+      "tasks": [
+        {"title":"Цена с НДС","description":"Выведите `id`, `name` и цену с НДС 20% в столбце `price_with_vat` для товаров с `id` от 1 до 5, по `id`.","difficulty":"beginner","referenceQuery":"SELECT id, name, ROUND(price * 1.2, 2) AS price_with_vat FROM products WHERE id BETWEEN 1 AND 5 ORDER BY id","isOrderSignificant":true,"orderIndex":1,"isPublished":true,"hints":[{"step":1,"content":"НДС увеличивает исходную цену на одну пятую."},{"step":2,"content":"Используйте арифметическое выражение и ROUND до двух знаков."}],"incorrectQueries":["SELECT id, name, price AS price_with_vat FROM products WHERE id BETWEEN 1 AND 5"]},
+        {"title":"Метка наличия","description":"Выведите `id`, `name`, `availability` для товаров с `id` от 1 до 10: при остатке не меньше 50 значение «достаточно», иначе «мало»; по `id`.","difficulty":"beginner","referenceQuery":"SELECT id, name, CASE WHEN stock >= 50 THEN 'достаточно' ELSE 'мало' END AS availability FROM products WHERE id BETWEEN 1 AND 10 ORDER BY id","isOrderSignificant":true,"orderIndex":2,"isPublished":true,"hints":[{"step":1,"content":"Результат зависит от условия на остаток."},{"step":2,"content":"Используйте CASE с ветвями WHEN и ELSE."}],"incorrectQueries":["SELECT id, name, stock AS availability FROM products WHERE id BETWEEN 1 AND 10"]},
+        {"title":"Год регистрации","description":"Выведите год и число покупателей, зарегистрированных в каждом году: `registration_year`, `customer_count`, по году.","difficulty":"intermediate","referenceQuery":"SELECT YEAR(registered_at) AS registration_year, COUNT(*) AS customer_count FROM customers GROUP BY YEAR(registered_at) ORDER BY registration_year","isOrderSignificant":true,"orderIndex":3,"isPublished":true,"hints":[{"step":1,"content":"Из даты регистрации нужно извлечь год."},{"step":2,"content":"Сгруппируйте покупателей по результату YEAR и посчитайте строки."}],"incorrectQueries":["SELECT YEAR(registered_at) AS registration_year FROM customers"]}
+      ]
+    },
+    {
+      "title": "Агрегаты и группировка",
+      "description": "Подготовьте первый мини-отчёт о продажах для коммерческого директора.",
+      "orderIndex": 4,
+      "isPublished": true,
+      "materials": [
+        {"title":"Агрегаты и GROUP BY","file":"06-aggregates.md","orderIndex":1,"isDemo":false,"isPublished":true},
+        {"title":"HAVING и отчёт по продажам","file":"07-having-report.md","orderIndex":2,"isDemo":false,"isPublished":true}
+      ],
+      "tasks": [
+        {"title":"Заказы по статусам","description":"Вы готовите сводку для коммерческого директора. Выведите статус и число заказов: `status`, `order_count`, по статусу.","difficulty":"intermediate","referenceQuery":"SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY status","isOrderSignificant":true,"orderIndex":1,"isPublished":true,"hints":[{"step":1,"content":"Одна строка результата должна соответствовать одному статусу."},{"step":2,"content":"Примените COUNT и GROUP BY к status."}],"incorrectQueries":["SELECT status, id FROM orders ORDER BY status"]},
+        {"title":"Товары по категориям","description":"Для отчёта менеджеру каталога выведите `category_id` и число товаров `product_count` по каждой категории товаров, по `category_id`.","difficulty":"intermediate","referenceQuery":"SELECT category_id, COUNT(*) AS product_count FROM products GROUP BY category_id ORDER BY category_id","isOrderSignificant":true,"orderIndex":2,"isPublished":true,"hints":[{"step":1,"content":"Источник — товары, а группой служит идентификатор категории."},{"step":2,"content":"Посчитайте строки внутри каждой группы."}],"incorrectQueries":["SELECT category_id, id AS product_count FROM products ORDER BY category_id"]},
+        {"title":"Средняя цена категории","description":"Для закупочного отчёта выведите `category_id` и среднюю цену `average_price` по категориям, по `category_id`.","difficulty":"intermediate","referenceQuery":"SELECT category_id, ROUND(AVG(price), 2) AS average_price FROM products GROUP BY category_id ORDER BY category_id","isOrderSignificant":true,"orderIndex":3,"isPublished":true,"hints":[{"step":1,"content":"Нужна средняя величина цены в каждой группе."},{"step":2,"content":"Используйте AVG и округлите результат до двух знаков."}],"incorrectQueries":["SELECT category_id, price AS average_price FROM products ORDER BY category_id"]},
+        {"title":"Распределение оценок","description":"Для команды качества выведите `rating` и число отзывов `review_count` по каждой оценке, по оценке.","difficulty":"intermediate","referenceQuery":"SELECT rating, COUNT(*) AS review_count FROM reviews GROUP BY rating ORDER BY rating","isOrderSignificant":true,"orderIndex":4,"isPublished":true,"hints":[{"step":1,"content":"Каждая оценка образует отдельную группу."},{"step":2,"content":"Сосчитайте отзывы агрегатной функцией COUNT."}],"incorrectQueries":["SELECT rating FROM reviews ORDER BY rating"]},
+        {"title":"Товары с пятью отзывами","description":"Для руководителя качества выведите `product_id` и число отзывов `review_count` только для товаров, у которых не менее пяти отзывов, по `product_id`.","difficulty":"intermediate","referenceQuery":"SELECT product_id, COUNT(*) AS review_count FROM reviews GROUP BY product_id HAVING COUNT(*) >= 5 ORDER BY product_id","isOrderSignificant":true,"orderIndex":5,"isPublished":true,"hints":[{"step":1,"content":"Сначала сформируйте группу по товару."},{"step":2,"content":"Условие на агрегированное число строк задаётся HAVING."}],"incorrectQueries":["SELECT product_id, COUNT(*) AS review_count FROM reviews GROUP BY product_id"]}
+      ]
+    },
+    {
+      "title": "Соединения",
+      "description": "Расследуйте причины расхождений в отчётах, соединяя связанные данные.",
+      "orderIndex": 5,
+      "isPublished": true,
+      "materials": [
+        {"title":"INNER JOIN","file":"08-inner-join.md","orderIndex":1,"isDemo":false,"isPublished":true},
+        {"title":"LEFT JOIN","file":"09-left-join.md","orderIndex":2,"isDemo":false,"isPublished":true},
+        {"title":"Несколько соединений и иерархии","file":"10-multiple-joins.md","orderIndex":3,"isDemo":false,"isPublished":true}
+      ],
+      "tasks": [
+        {"title":"Категория товара","description":"Для карточек каталога выведите `product_name`, `category_name` для товаров с идентификаторами от 1 до 10, по идентификатору товара.","difficulty":"intermediate","referenceQuery":"SELECT p.name AS product_name, c.name AS category_name FROM products p INNER JOIN categories c ON c.id = p.category_id WHERE p.id BETWEEN 1 AND 10 ORDER BY p.id","isOrderSignificant":true,"orderIndex":1,"isPublished":true,"hints":[{"step":1,"content":"Название категории находится в отдельной таблице."},{"step":2,"content":"Соедините товар с категорией по внешнему ключу category_id."}],"incorrectQueries":["SELECT name, category_id FROM products WHERE id BETWEEN 1 AND 10"]},
+        {"title":"Поставщики товаров","description":"Для отдела закупок выведите `product_name`, `supplier_name` всех товаров, включая товары без поставщика, по идентификатору товара.","difficulty":"intermediate","referenceQuery":"SELECT p.name AS product_name, s.name AS supplier_name FROM products p LEFT JOIN suppliers s ON s.id = p.supplier_id ORDER BY p.id","isOrderSignificant":true,"orderIndex":2,"isPublished":true,"hints":[{"step":1,"content":"В результат должны попасть товары с отсутствующим поставщиком."},{"step":2,"content":"Сохраните все строки products с помощью LEFT JOIN."}],"incorrectQueries":["SELECT p.name AS product_name, s.name AS supplier_name FROM products p INNER JOIN suppliers s ON s.id = p.supplier_id"]},
+        {"title":"Заказы покупателей","description":"Для CRM-отчёта выведите `customer_id`, `order_count` для всех покупателей, включая покупателей без заказов, по `customer_id`.","difficulty":"intermediate","referenceQuery":"SELECT c.id AS customer_id, COUNT(o.id) AS order_count FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.id ORDER BY c.id","isOrderSignificant":true,"orderIndex":3,"isPublished":true,"hints":[{"step":1,"content":"Список должен начинаться с покупателей, а не заказов."},{"step":2,"content":"После LEFT JOIN посчитайте идентификаторы найденных заказов в каждой группе."}],"incorrectQueries":["SELECT customer_id, COUNT(*) AS order_count FROM orders GROUP BY customer_id"]},
+        {"title":"Руководители сотрудников","description":"Для HR-отчёта выведите `employee_name`, `manager_name` для сотрудников с руководителем, по идентификатору сотрудника.","difficulty":"advanced","referenceQuery":"SELECT CONCAT(e.first_name, ' ', e.last_name) AS employee_name, CONCAT(m.first_name, ' ', m.last_name) AS manager_name FROM employees e INNER JOIN employees m ON m.id = e.manager_id ORDER BY e.id","isOrderSignificant":true,"orderIndex":4,"isPublished":true,"hints":[{"step":1,"content":"Обе роли берутся из таблицы сотрудников."},{"step":2,"content":"Используйте два псевдонима одной таблицы и связь manager_id."}],"incorrectQueries":["SELECT first_name, last_name FROM employees"]},
+        {"title":"Состав заказа","description":"Вы готовите детализацию для коммерческого директора. Выведите `order_id`, `product_name`, `quantity` для заказа 41, по идентификатору позиции.","difficulty":"advanced","referenceQuery":"SELECT oi.order_id, p.name AS product_name, oi.quantity FROM order_items oi INNER JOIN products p ON p.id = oi.product_id WHERE oi.order_id = 41 ORDER BY oi.id","isOrderSignificant":true,"orderIndex":5,"isPublished":true,"hints":[{"step":1,"content":"Количество хранится в позициях заказа, а название — в товарах."},{"step":2,"content":"Свяжите order_items и products по product_id."}],"incorrectQueries":["SELECT order_id, product_id, quantity FROM order_items WHERE order_id = 41"]},
+        {"title":"Категории без товаров","description":"Для менеджера каталога выведите `id`, `name` категорий без товаров, по `id`.","difficulty":"advanced","referenceQuery":"SELECT c.id, c.name FROM categories c LEFT JOIN products p ON p.category_id = c.id WHERE p.id IS NULL ORDER BY c.id","isOrderSignificant":true,"orderIndex":6,"isPublished":true,"hints":[{"step":1,"content":"Сохраните категории, даже если подходящего товара нет."},{"step":2,"content":"После LEFT JOIN проверьте отсутствие ключа присоединённого товара."}],"incorrectQueries":["SELECT id, name FROM categories ORDER BY id"]}
+      ]
+    },
+    {
+      "title": "Подзапросы",
+      "description": "Подготовьте итоговый аналитический отчёт для руководителя.",
+      "orderIndex": 6,
+      "isPublished": true,
+      "materials": [
+        {"title":"Подзапросы","file":"11-subqueries.md","orderIndex":1,"isDemo":false,"isPublished":true},
+        {"title":"CTE, производные таблицы и UNION","file":"12-cte-union.md","orderIndex":2,"isDemo":false,"isPublished":true}
+      ],
+      "tasks": [
+        {"title":"Товары дороже средней цены","description":"Для ценового аудита руководителя выведите `id`, `name`, `price` товаров дороже средней цены всех товаров, по `id`.","difficulty":"advanced","referenceQuery":"SELECT id, name, price FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY id","isOrderSignificant":true,"orderIndex":1,"isPublished":true,"hints":[{"step":1,"content":"Сначала нужно получить одно среднее значение по всему каталогу."},{"step":2,"content":"Скалярный подзапрос можно сравнить с ценой каждой строки."}],"incorrectQueries":["SELECT id, name, price FROM products ORDER BY id"]},
+        {"title":"Покупатели с заказами","description":"Для CRM-отчёта руководителю выведите `id`, `first_name`, `last_name` покупателей, у которых есть хотя бы один заказ, по `id`.","difficulty":"advanced","referenceQuery":"SELECT c.id, c.first_name, c.last_name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id) ORDER BY c.id","isOrderSignificant":true,"orderIndex":2,"isPublished":true,"hints":[{"step":1,"content":"Нужен факт существования связанного заказа."},{"step":2,"content":"Свяжите внутренний запрос с текущим покупателем через EXISTS."}],"incorrectQueries":["SELECT id, first_name, last_name FROM customers ORDER BY id"]},
+        {"title":"Товары без продаж","description":"Для отчёта об ассортименте выведите `id`, `name` товаров, которые не встречаются в позициях заказов, по `id`.","difficulty":"advanced","referenceQuery":"SELECT p.id, p.name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id) ORDER BY p.id","isOrderSignificant":true,"orderIndex":3,"isPublished":true,"hints":[{"step":1,"content":"Для каждого товара проверьте наличие связанной позиции заказа."},{"step":2,"content":"Отрицание EXISTS оставит товары без такой связи."}],"incorrectQueries":["SELECT id, name FROM products ORDER BY id"]},
+        {"title":"Лидеры продаж по количеству","description":"Для итогового отчёта руководителю выведите пять товаров с наибольшим проданным количеством: `product_id`, `sold_quantity`; при равенстве — меньший идентификатор.","difficulty":"advanced","referenceQuery":"WITH sales AS (SELECT product_id, SUM(quantity) AS sold_quantity FROM order_items GROUP BY product_id) SELECT product_id, sold_quantity FROM sales ORDER BY sold_quantity DESC, product_id ASC LIMIT 5","isOrderSignificant":true,"orderIndex":4,"isPublished":true,"hints":[{"step":1,"content":"Сначала рассчитайте проданное количество для каждого товара."},{"step":2,"content":"Оформите промежуточный результат как CTE с WITH."}],"incorrectQueries":["SELECT product_id, quantity AS sold_quantity FROM order_items ORDER BY quantity DESC LIMIT 5"]},
+        {"title":"Контакты поставщиков и покупателей","description":"Для службы коммуникаций выведите все уникальные email-адреса в столбце `email` из покупателей и поставщиков, исключая пустые контакты, по email.","difficulty":"advanced","referenceQuery":"SELECT email FROM customers UNION SELECT contact_email AS email FROM suppliers WHERE contact_email IS NOT NULL ORDER BY email","isOrderSignificant":true,"orderIndex":5,"isPublished":true,"hints":[{"step":1,"content":"Оба источника должны вернуть один совместимый столбец."},{"step":2,"content":"Объедините наборы UNION и исключите отсутствующие контакты поставщиков."}],"incorrectQueries":["SELECT email FROM customers ORDER BY email"]}
+      ]
+    },
+    {
+      "title": "Изменение данных",
+      "description": "Экспериментируйте с данными только в личной песочнице.",
+      "orderIndex": 7,
+      "isPublished": true,
+      "materials": [
+        {"title":"INSERT и UPDATE в песочнице","file":"13-insert-update.md","orderIndex":1,"isDemo":false,"isPublished":true},
+        {"title":"DELETE и безопасный эксперимент","file":"14-delete-sandbox.md","orderIndex":2,"isDemo":false,"isPublished":true}
+      ],
+      "tasks": []
+    }
+  ]
 }
