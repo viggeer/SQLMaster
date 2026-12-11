@@ -7,5 +7,10 @@ export default defineConfig({
   root: 'frontend',
   publicDir: resolve(import.meta.dirname, '../public'),
   build: { outDir: 'dist', emptyOutDir: true },
-  server: { port: 5173 }
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': 'http://localhost:3000'
+    }
+  }
 });
