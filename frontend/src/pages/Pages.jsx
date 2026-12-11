@@ -110,6 +110,12 @@ function useApiData(path) {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!path) {
+      setData(null);
+      setError('');
+      return undefined;
+    }
+
     let active = true;
     setData(null);
     setError('');
@@ -231,7 +237,36 @@ function SchemaPanel({ compact = false, schemaData }) {
   })}</div></details>)}</aside>;
 }
 
-export function SandboxPage() { const [reset, setReset] = useState(false); return <Layout workspace><div className={styles.sandboxPage}><SchemaPanel compact /><section className={styles.sandboxWork}><div className={styles.sandboxToolbar}><div><b>query.sql</b><span>shop</span></div><button className="button ghost" onClick={() => setReset(true)}>↺ Сбросить данные</button></div>{reset && <div className={styles.resetNote}>✓ Копия данных восстановлена. Можно начинать новый эксперимент.</div>}<SqlWorkspace initialSql={'SELECT p.name, p.price\nFROM products p\nORDER BY p.price DESC\nLIMIT 3;'} rows={demoRows} /></section></div></Layout>; }
+export function SandboxPage() {
+  const { data, error } = useApiData('/sandbox/datasets');
+  const [datasetId, setDatasetId] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
+
+  useEffect(() => {
+    if (!datasetId && data?.datasets[0]) {
+      setDatasetId(String(data.datasets[0].id));
+    }
+  }, [data, datasetId]);
+
+  const dataset = (data?.datasets ?? []).find((item) => item.id === Number(datasetId));
+  const { data: schemaResponse, error: schemaError } = useApiData(datasetId ? `/datasets/${datasetId}/schema` : null);
+  const runSandbox = async (sql) => (await api.post(`/sandbox/${datasetId}/run`, { sql })).data.result;
+  const resetSandbox = async () => {
+    setResetMessage('');
+    try {
+      await api.post(`/sandbox/${datasetId}/reset`);
+      setResetMessage('✓ Копия данных восстановлена. Можно начинать новый эксперимент.');
+    } catch (requestError) {
+      setResetMessage(apiErrorMessage(requestError, 'Не удалось сбросить данные.'));
+    }
+  };
+
+  if (!data || error) {
+    return <Layout workspace><div className={styles.sandboxPage}><ContentState error={error} /></div></Layout>;
+  }
+
+  return <Layout workspace><div className={styles.sandboxPage}><SchemaPanel compact schemaData={schemaResponse?.dataset} /><section className={styles.sandboxWork}><div className={styles.sandboxToolbar}><div><b>query.sql</b><span>{dataset?.code ?? 'Набор данных'}</span></div><select aria-label="Набор данных" value={datasetId} onChange={(event) => { setDatasetId(event.target.value); setResetMessage(''); }}>{data.datasets.map((item) => <option value={item.id} key={item.id}>{item.title}</option>)}</select><button className="button ghost" onClick={resetSandbox} disabled={!datasetId}>↺ Сбросить данные</button></div>{(schemaError || resetMessage) && <div className={styles.resetNote} role="status">{schemaError || resetMessage}</div>}{datasetId && <SqlWorkspace key={datasetId} initialSql={'SELECT *\nFROM products\nLIMIT 10;'} datasetCode={dataset?.code} onRun={runSandbox} />}</section></div></Layout>;
+}
 
 export function CabinetPage() {
   const activity = [2, 4, 1, 5, 3, 6, 2];
