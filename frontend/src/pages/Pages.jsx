@@ -1,4 +1,4 @@
-import { ChevronDown, KeyRound, Link2, Table2 } from 'lucide-react';
+import { ChevronDown, KeyRound, Link2, LogOut, Table2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -276,7 +276,8 @@ export function SandboxPage() {
 }
 
 export function CabinetPage() {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, logout } = useAuth();
+  const navigate = useNavigate();
   const { data: progressData, error: progressError } = useApiData('/progress');
   const { data: historyData, error: historyError } = useApiData('/submissions');
   const [profileOpen, setProfileOpen] = useState(false);
@@ -298,13 +299,23 @@ export function CabinetPage() {
     }
   };
 
+  const signOut = async () => {
+    setMessage('');
+    try {
+      await logout();
+      navigate('/', { replace: true });
+    } catch (requestError) {
+      setMessage(apiErrorMessage(requestError, 'Не удалось выйти из аккаунта.'));
+    }
+  };
+
   if (!progressData || !historyData || progressError || historyError) {
     return <Layout><PageTitle eyebrow="Личный кабинет" title="Кабинет" text="Ваш прогресс обучения и последние попытки." /><div className={styles.cabinetPage}><ContentState error={progressError || historyError} /></div></Layout>;
   }
 
   const { overall, topics: topicProgress } = progressData.progress;
   return <Layout><PageTitle eyebrow="Личный кабинет" title="Кабинет" text="Ваш прогресс обучения и последние попытки." /><div className={styles.cabinetPage}>
-    <section className={styles.profileSummary}><b>{user?.username?.slice(0, 2).toUpperCase()}</b><div><h2>{user?.username}</h2><p>{user?.email}</p></div><button className="button ghost" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen}>{profileOpen ? 'Закрыть настройки' : 'Настроить профиль'}</button></section>
+    <section className={styles.profileSummary}><b>{user?.username?.slice(0, 2).toUpperCase()}</b><div><h2>{user?.username}</h2><p>{user?.email}</p></div><div className={styles.profileActions}><button className="button ghost" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen}>{profileOpen ? 'Закрыть настройки' : 'Настроить профиль'}</button><button className="button text" type="button" onClick={signOut}><LogOut size={16} strokeWidth={2} />Выйти</button></div></section>
     {profileOpen && <form className={styles.profileForm} onSubmit={saveProfile}><div><h2>Настройки профиля</h2><p>Измените имя пользователя или электронную почту.</p></div><label>Имя пользователя<input name="username" defaultValue={user?.username} required minLength="3" maxLength="30" pattern="[A-Za-z0-9_]+" /></label><label>Электронная почта<input name="email" defaultValue={user?.email} type="email" required maxLength="100" /></label><div><button className="button primary" type="submit">Сохранить изменения</button><button className="button text" type="button" onClick={() => setProfileOpen(false)}>Отмена</button></div></form>}
     {message && <p className={message.startsWith('✓') ? styles.profileSaved : styles.formError} role="status">{message}</p>}
     <section className={styles.statGrid}><article><span>Решено задач</span><b>{overall.solved}</b><small>из {overall.total}</small></article><article><span>Прогресс курса</span><b>{overall.percent}%</b><small>решённых заданий</small></article><article><span>Всего попыток</span><b>{overall.attempts}</b><small>за всё время</small></article></section>
