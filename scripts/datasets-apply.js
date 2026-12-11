@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 
 import { loadConfig } from '../backend/src/config/env.js';
+import { validateDatasetInitScript } from '../backend/src/services/dataset-init-script.js';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const environmentPath = path.resolve(currentDirectory, '../.env');
@@ -27,27 +28,7 @@ export function getDatasetDefinition(code) {
   return { code, ...dataset, schemaName: `ds_${code}` };
 }
 
-export function validateInitScript(script) {
-  const withoutComments = script.replace(/--[^\n]*/g, '').trim();
-  const statements = withoutComments.split(';').map((statement) => statement.trim()).filter(Boolean);
-
-  if (statements.length === 0) {
-    throw new Error('Скрипт набора данных не содержит инструкций.');
-  }
-
-  for (const statement of statements) {
-    if (!/^(CREATE\s+(?:TABLE|INDEX)|ALTER\s+TABLE|INSERT\s+INTO)\b/i.test(statement)) {
-      throw new Error('Скрипт набора данных содержит недопустимую инструкцию.');
-    }
-
-    const withoutStrings = statement.replace(/'(?:''|[^'])*'/g, "''");
-    if (/(?:CREATE\s+TABLE|ALTER\s+TABLE|INSERT\s+INTO|REFERENCES)\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:`[^`]+`|[a-z_][a-z0-9_]*)\s*\./i.test(withoutStrings)) {
-      throw new Error('Скрипт набора данных не должен содержать имена схем.');
-    }
-  }
-
-  return statements;
-}
+export const validateInitScript = validateDatasetInitScript;
 
 function createConnectionOptions(config, extraOptions = {}) {
   return {

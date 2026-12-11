@@ -4,6 +4,7 @@ import pinoHttp from 'pino-http';
 
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { createExecutionRateLimiter, executionGuestKey, executionUserKey } from './middleware/rate-limit.js';
+import { createAdminContentRouter } from './routes/admin-content-routes.js';
 import { createAdminRouter } from './routes/admin-routes.js';
 import { createAuthRouter } from './routes/auth-routes.js';
 import { createContentRouter } from './routes/content-routes.js';
@@ -13,6 +14,8 @@ import { createProgressRouter } from './routes/progress-routes.js';
 import { createSandboxRouter } from './routes/sandbox-routes.js';
 import { createTaskRouter } from './routes/task-routes.js';
 import { createUserRouter } from './routes/user-routes.js';
+import { AdminContentService } from './services/admin-content-service.js';
+import { DatasetApplyService } from './services/dataset-apply-service.js';
 import { DatasetService } from './services/dataset-service.js';
 import { MaterialRunService } from './services/material-run-service.js';
 import { ProgressService } from './services/progress-service.js';
@@ -23,7 +26,7 @@ import { SqlExecutor } from './services/sql-executor.js';
 import { SqlGuard } from './services/sql-guard.js';
 import { TaskCheckService } from './services/task-check-service.js';
 
-export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService, sandboxService, materialRunService, progressService, adminService }) {
+export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService, sandboxService, materialRunService, progressService, adminService, adminContentService, datasetApplyService }) {
   const app = express();
 
   app.locals.sequelize = sequelize;
@@ -73,6 +76,21 @@ export function createApp({ logger, sequelize, config, models, datasetService, t
           resultComparator: new ResultComparator()
         });
         app.use('/api', createTaskRouter({ config, models, taskCheckService: tasks, executionRateLimiter: userExecutionRateLimiter }));
+        const adminContent = adminContentService ?? new AdminContentService({ ...models, sqlGuard, sqlExecutor });
+        const datasetApplier = datasetApplyService ?? new DatasetApplyService({
+          config,
+          Dataset: models.Dataset,
+          Task: models.Task,
+          sandboxManager,
+          datasetService: datasets,
+          sqlExecutor
+        });
+        app.use('/api/admin', createAdminContentRouter({
+          config,
+          models,
+          contentService: adminContent,
+          datasetApplyService: datasetApplier
+        }));
       } else {
         app.use('/api', createContentRouter({ config, models }));
       }
