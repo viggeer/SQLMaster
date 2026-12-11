@@ -1,6 +1,6 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { GuestRoute, ProtectedRoute } from './components/RouteGuards';
-import { AuthPage, CabinetPage, HomePage, MaterialPage, SandboxPage, TaskPage, TasksPage, TopicPage, TopicsPage } from './pages/Pages';
+import { AuthPage, CabinetPage, HomePage, MaterialPage, SandboxPage, StatusPage, TaskPage, TasksPage, TopicPage, TopicsPage } from './pages/Pages';
 
 function protectedPage(Page) {
   return <ProtectedRoute><Page /></ProtectedRoute>;
@@ -18,6 +18,7 @@ export default function App() {
     <Route path="/tasks/:id" element={protectedPage(TaskPage)} />
     <Route path="/sandbox" element={protectedPage(SandboxPage)} />
     <Route path="/cabinet/:section" element={protectedPage(CabinetPage)} />
-    <Route path="*" element={<Navigate to="/" replace />} />
+    <Route path="/403" element={<StatusPage forbidden />} />
+    <Route path="*" element={<StatusPage />} />
   </Routes>;
 }

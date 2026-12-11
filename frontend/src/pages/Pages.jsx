@@ -11,6 +11,13 @@ import styles from './Pages.module.css';
 
 const topicProgress = (topic) => Math.round(topic.completed / topic.total * 100);
 
+export function StatusPage({ forbidden = false }) {
+  const navigate = useNavigate();
+  const title = forbidden ? 'Доступ ограничен' : 'Страница не найдена';
+  const text = forbidden ? 'У вас нет прав для просмотра этой страницы.' : 'Проверьте адрес или вернитесь к обучению.';
+
+  return <main className={styles.statusPage}><section><p className="eyebrow">{forbidden ? 'Ошибка 403' : 'Ошибка 404'}</p><h1>{title}</h1><p className="lead">{text}</p><button className="button primary" onClick={() => navigate('/topics')}>Перейти к курсу</button></section></main>;
+}
 export function HomePage() {
   const navigate = useNavigate();
 
