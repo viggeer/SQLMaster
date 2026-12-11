@@ -273,7 +273,9 @@ export function CabinetPage() {
   const { data: progressData, error: progressError } = useApiData('/progress');
   const { data: historyData, error: historyError } = useApiData('/submissions');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [selectedSubmissionId, setSelectedSubmissionId] = useState(null);
   const [message, setMessage] = useState('');
+  const { data: submissionData, error: submissionError } = useApiData(selectedSubmissionId ? `/submissions/${selectedSubmissionId}` : null);
 
   const saveProfile = async (event) => {
     event.preventDefault();
@@ -300,6 +302,6 @@ export function CabinetPage() {
     {message && <p className={message.startsWith('✓') ? styles.profileSaved : styles.formError} role="status">{message}</p>}
     <section className={styles.statGrid}><article><span>Решено задач</span><b>{overall.solved}</b><small>из {overall.total}</small></article><article><span>Прогресс курса</span><b>{overall.percent}%</b><small>решённых заданий</small></article><article><span>Всего попыток</span><b>{overall.attempts}</b><small>за всё время</small></article></section>
     <section className={styles.topicProgress}><div><h2>Прогресс по темам</h2><Link to="/topics">Все темы →</Link></div>{topicProgress.map((topic) => <div key={topic.id}><span>{topic.title}</span><b>{topic.percent}%</b><div className="progress"><span style={{ width: `${topic.percent}%` }} /></div><small>{topic.solved} из {topic.total} заданий</small></div>)}</section>
-    <section className={styles.historyCard}><div><h2>Последние попытки</h2><Link to="/tasks">Все задания →</Link></div>{historyData.submissions.length === 0 ? <p className={styles.empty}>Попыток пока нет.</p> : <>{historyData.submissions.map((submission) => <div className={styles.historyRow} key={submission.id}><b>{submission.task?.title ?? 'Удалённое задание'}</b><span className={`tag ${submission.status === 'correct' ? 'success' : submission.status === 'incorrect' ? 'warning' : ''}`}>{submission.status === 'correct' ? '✓ Верно' : submission.status === 'incorrect' ? 'Неверно' : 'Ошибка'}</span><span>{new Date(submission.submittedAt).toLocaleString('ru-RU')}</span><small>{submission.feedback}</small></div>)}</>}</section>
+    <section className={styles.historyCard}><div><h2>Последние попытки</h2><Link to="/tasks">Все задания →</Link></div>{historyData.submissions.length === 0 ? <p className={styles.empty}>Попыток пока нет.</p> : <>{historyData.submissions.map((submission) => <button className={styles.historyRow} type="button" onClick={() => setSelectedSubmissionId(submission.id)} key={submission.id}><b>{submission.task?.title ?? 'Удалённое задание'}</b><span className={`tag ${submission.status === 'correct' ? 'success' : submission.status === 'incorrect' ? 'warning' : ''}`}>{submission.status === 'correct' ? '✓ Верно' : submission.status === 'incorrect' ? 'Неверно' : 'Ошибка'}</span><span>{new Date(submission.submittedAt).toLocaleString('ru-RU')}</span><small>{submission.feedback}</small></button>)}{selectedSubmissionId && <article className={styles.submissionCode}><div><b>Код попытки</b><button className="button text" type="button" onClick={() => setSelectedSubmissionId(null)}>Закрыть</button></div>{submissionError ? <p className={styles.formError}>{submissionError}</p> : !submissionData ? <p className="muted">Загружаем код…</p> : <pre><code>{submissionData.submission.code}</code></pre>}</article>}</>}</section>
   </div></Layout>;
 }
