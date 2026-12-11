@@ -17,7 +17,7 @@ function userInitials(username) {
 function LogoButton() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  return <button className={styles.brand} onClick={() => navigate(isAuthenticated ? '/topics' : '/')} aria-label="SQLMaster — на главную"><img src="/images/favicon.svg" alt="SQLMaster" /></button>;
+  return <button className={styles.brand} onClick={() => navigate(isAuthenticated ? '/topics' : '/')} aria-label="SQLMaster — на главную"><img src="/images/icon.svg" alt="SQLMaster" /></button>;
 }
 
 export function Layout({ children, workspace = false }) {

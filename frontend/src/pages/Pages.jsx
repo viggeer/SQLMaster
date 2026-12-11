@@ -53,7 +53,7 @@ export function HomePage() {
         <ol className={styles.programList}>{topics.map((topic) => <li key={topic.id}><span>{String(topic.id).padStart(2, '0')}</span><div><b>{topic.title}</b><small>{topic.description}</small></div><i>→</i></li>)}</ol>
       </section>
       <section className={styles.homeCta} id="practice"><div><p className="eyebrow">Начните сегодня</p><h2>Первый запрос — уже в браузере</h2><p>Ничего не нужно устанавливать. Откройте урок или сразу попробуйте песочницу.</p></div><button className="button" onClick={() => navigate('/register')}>Перейти к курсу →</button></section>
-      <footer className={styles.homeFooter}><img src="/images/favicon.svg" alt="SQLMaster" /><span>Практическая платформа для изучения SQL</span><span>© SQLMaster</span></footer>
+      <footer className={styles.homeFooter}><img src="/images/icon.svg" alt="SQLMaster" /><span>Практическая платформа для изучения SQL</span><span>© SQLMaster</span></footer>
     </main>
   </>;
 }
@@ -91,7 +91,7 @@ export function AuthPage({ register = false }) {
   };
 
   return <div className={styles.authPage}>
-    <Link className={styles.authLogo} to="/"><img src="/images/favicon.svg" alt="SQLMaster" /></Link>
+    <Link className={styles.authLogo} to="/"><img src="/images/icon.svg" alt="SQLMaster" /></Link>
     <section className={styles.authCard}>
       <p className="eyebrow">{register ? 'Первый шаг' : 'С возвращением'}</p>
       <h1>{register ? 'Создайте аккаунт' : 'Войдите в SQLMaster'}</h1>
