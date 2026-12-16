@@ -16,6 +16,16 @@ export async function hashAdminPassword(password) {
 
 export async function seedAdmin(User, admin, hashPassword = hashAdminPassword) {
   const passwordHash = await hashPassword(admin.password);
+  const userWithEmail = await User.findOne({ where: { email: admin.email } });
+
+  if (userWithEmail) {
+    await userWithEmail.update({
+      passwordHash,
+      role: 'admin',
+      isBlocked: false
+    });
+    return;
+  }
 
   await User.upsert({
     username: admin.username,

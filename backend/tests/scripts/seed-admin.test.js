@@ -18,7 +18,10 @@ describe('seed:admin', () => {
 
   test('идемпотентно обновляет администратора без дублирования', async () => {
     const calls = [];
-    const User = { upsert: async (values) => calls.push(values) };
+    const User = {
+      findOne: async () => null,
+      upsert: async (values) => calls.push(values)
+    };
     const hashPassword = async () => '$2b$12$hashed-password';
 
     await seedAdmin(User, admin, hashPassword);
@@ -32,5 +35,24 @@ describe('seed:admin', () => {
       role: 'admin',
       isBlocked: false
     });
+  });
+
+  test('обновляет существующего владельца email без смены username', async () => {
+    const updates = [];
+    const User = {
+      findOne: async () => ({ update: async (values) => updates.push(values) }),
+      upsert: async () => {
+        throw new Error('upsert не должен вызываться');
+      }
+    };
+    const hashPassword = async () => '$2b$12$hashed-password';
+
+    await seedAdmin(User, admin, hashPassword);
+
+    expect(updates).toEqual([{
+      passwordHash: '$2b$12$hashed-password',
+      role: 'admin',
+      isBlocked: false
+    }]);
   });
 });
