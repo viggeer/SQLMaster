@@ -20,6 +20,7 @@ npm run db:accounts
 npm run db:schema
 npm run datasets:apply -- shop
 npm run seed:admin
+npm run seed:course
 ```
 
 ## Команды
@@ -34,15 +35,16 @@ npm run seed:admin
 | `npm run seed:admin` | Создать или обновить администратора. |
 | `npm run seed:course` | Загрузить демонстрационный курс. |
 | `npm test` | Запустить тесты. |
+| `npm run test:load` | Проверить время API, SQL-лимит и 50 одновременных запросов. |
 | `npm run lint` | Проверить стиль кода. |
 | `npm run dev` | Запустить backend в режиме разработки. |
-| `npm run dev:frontend` | Запустить frontend-прототип на `http://127.0.0.1:5173`. |
+| `npm run dev:frontend` | Запустить Vite frontend на `http://127.0.0.1:5173`. |
 | `npm run build` | Собрать frontend. |
 | `npm start` | Запустить приложение в production-режиме. |
 
-## Frontend (задачи 4.1–4.2)
+## Запуск
 
-Frontend запускается отдельно от backend. Сначала подготовьте БД и запустите backend, затем во втором окне PowerShell запустите Vite:
+Для разработки сначала подготовьте БД и запустите backend, затем во втором окне PowerShell — Vite:
 
 ```powershell
 npm run dev
@@ -50,7 +52,26 @@ npm run dev
 npm run dev:frontend
 ```
 
-Откройте `http://127.0.0.1:5173`. Vite проксирует `/api` на backend `http://localhost:3000`. Главная, регистрация и вход подключены к API; остальные учебные страницы до следующих задач этапа 4 ещё используют mock-данные. Утверждённые визуальные правила, маршруты, адаптивность и границы последующей реализации описаны в `docs/DESIGN_SYSTEM.md`.
+Откройте `http://127.0.0.1:5173`. Vite проксирует `/api` на backend `http://localhost:3000`.
+
+Для production-сборки Express раздаёт собранный frontend и API с одного адреса:
+
+```powershell
+npm run build
+$env:NODE_ENV = 'production'
+npm start
+```
+
+Откройте `http://127.0.0.1:3000`.
+
+## Резервное копирование
+
+`npm run db:backup` создаёт файл `backups/sqlmaster-<timestamp>.sql`; каталог не попадает в Git. Утилита `mysqldump` должна быть доступна в `PATH`. Если MySQL установлен, но его каталог `bin` не добавлен в `PATH`, укажите путь только для текущего окна PowerShell:
+
+```powershell
+$env:MYSQLDUMP_PATH = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe'
+npm run db:backup
+```
 
 ## Учётные записи MySQL
 
@@ -61,4 +82,4 @@ npm run dev:frontend
 | `sqlm_app` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` | `sqlmaster.*` |
 | `sqlm_ro` | `SELECT` | схемы `ds_*` |
 | `sqlm_prov` | DDL и DML, `CREATE USER` | схемы `ds_*` и `sbx_*`; без `GRANT OPTION` и без доступа к `sqlmaster` |
-| `sandbox-grant` | `GRANT SELECT`, `INSERT`, `UPDATE`, `DELETE` | одна вычисленная схема `sbx_<userId>_<datasetId>`; отдельный ограниченный root-скрипт |
+| `sandbox-grant` | `GRANT SELECT`, `INSERT`, `UPDATE`, `DELETE` | одна вычисленная схема `sbx_<userId>_<datasetId>`; отдельный root-скрипт |
