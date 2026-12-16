@@ -1,3 +1,4 @@
+import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import pinoHttp from 'pino-http';
@@ -26,7 +27,7 @@ import { SqlExecutor } from './services/sql-executor.js';
 import { SqlGuard } from './services/sql-guard.js';
 import { TaskCheckService } from './services/task-check-service.js';
 
-export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService, sandboxService, materialRunService, progressService, adminService, adminContentService, datasetApplyService }) {
+export function createApp({ logger, sequelize, config, models, datasetService, taskCheckService, sandboxService, materialRunService, progressService, adminService, adminContentService, datasetApplyService, staticDir }) {
   const app = express();
 
   app.locals.sequelize = sequelize;
@@ -100,6 +101,14 @@ export function createApp({ logger, sequelize, config, models, datasetService, t
   }
   app.use('/api', createHealthRouter());
   app.use('/api', notFoundHandler);
+  if (staticDir) {
+    app.use(express.static(staticDir));
+    app.get('/{*path}', (_request, response, next) => {
+      response.sendFile(path.join(staticDir, 'index.html'), (error) => {
+        if (error) next(error);
+      });
+    });
+  }
   app.use(errorHandler);
 
   return app;

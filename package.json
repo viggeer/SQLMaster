@@ -11,6 +11,7 @@
     "db:accounts": "node scripts/db-accounts.js",
     "db:schema": "node scripts/db-schema.js",
     "db:reset": "node scripts/db-schema.js reset",
+    "db:backup": "node scripts/db-backup.js",
     "datasets:apply": "node scripts/datasets-apply.js",
     "seed:admin": "node scripts/seed-admin.js",
     "seed:course": "node scripts/seed-course.js",
