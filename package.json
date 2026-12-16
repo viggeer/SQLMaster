@@ -14,6 +14,7 @@
     "datasets:apply": "node scripts/datasets-apply.js",
     "seed:admin": "node scripts/seed-admin.js",
     "seed:course": "node scripts/seed-course.js",
+    "test:load": "node scripts/load-test.js",
     "dev": "node --watch backend/src/server.js",
     "start": "node backend/src/server.js",
     "dev:frontend": "vite --config frontend/vite.config.js",
