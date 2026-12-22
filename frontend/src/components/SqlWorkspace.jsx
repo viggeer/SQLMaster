@@ -1,5 +1,6 @@
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { HighlightStyle, defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { sql } from '@codemirror/lang-sql';
+import { tags } from '@lezer/highlight';
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { useEffect, useRef, useState } from 'react';
@@ -43,6 +44,9 @@ function SqlEditor({ value, onChange, onRun }) {
         extensions: [
           sql(),
           syntaxHighlighting(defaultHighlightStyle),
+          syntaxHighlighting(HighlightStyle.define([
+            { tag: tags.keyword, color: '#80e0c2', fontWeight: '700' }
+          ])),
           EditorView.theme({
             '&': { backgroundColor: '#1e2a33', color: '#d9e6e1' },
             '.cm-gutters': { backgroundColor: '#19242c', color: '#71817d', border: '0' },
