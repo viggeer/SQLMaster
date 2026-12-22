@@ -43,10 +43,10 @@ function SqlEditor({ value, onChange, onRun }) {
         doc: value,
         extensions: [
           sql(),
-          syntaxHighlighting(defaultHighlightStyle),
           syntaxHighlighting(HighlightStyle.define([
             { tag: tags.keyword, color: '#80e0c2', fontWeight: '700' }
           ])),
+          syntaxHighlighting(defaultHighlightStyle),
           EditorView.theme({
             '&': { backgroundColor: '#1e2a33', color: '#d9e6e1' },
             '.cm-gutters': { backgroundColor: '#19242c', color: '#71817d', border: '0' },
