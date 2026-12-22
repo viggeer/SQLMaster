@@ -183,14 +183,15 @@ export function MaterialPage() {
   }
 
   const { material } = data;
-  return <Layout><div className={styles.detailNavigation}><BackButton fallback={`/topics/${material.topicId}`} /><nav className={styles.breadcrumbs} aria-label="Хлебные крошки"><Link to="/topics">Курс</Link><span>/</span><Link to={`/topics/${material.topicId}`}>Тема курса</Link><span>/</span><b>{material.title}</b></nav></div><div className={styles.materialLayout}><article className={styles.article}><p className="eyebrow">Материал темы</p><h1>{material.title}</h1><ReactMarkdown components={{ code: DemoCode }}>{material.content}</ReactMarkdown></article><aside className={styles.materialNav}><b>В этой теме</b><Link className={`button secondary ${styles.practiceLink}`} to={`/tasks?topicId=${material.topicId}`}>К практическим заданиям →</Link>{material.previous && <Link to={`/materials/${material.previous.id}`}>← {material.previous.title}</Link>}{material.next && <Link to={`/materials/${material.next.id}`}>{material.next.title} →</Link>}{!material.previous && !material.next && <span className="muted">Других материалов в теме пока нет.</span>}</aside></div></Layout>;
+  return <Layout><div className={styles.detailNavigation}><BackButton fallback={`/topics/${material.topicId}`} /><nav className={styles.breadcrumbs} aria-label="Хлебные крошки"><Link to="/topics">Курс</Link><span>/</span><Link to={`/topics/${material.topicId}`}>Тема курса</Link><span>/</span><b>{material.title}</b></nav></div><div className={styles.materialLayout}><article className={styles.article}><p className="eyebrow">Материал темы</p><h1>{material.title}</h1><ReactMarkdown components={{ code: DemoCode }}>{material.content}</ReactMarkdown></article><aside className={styles.materialNav}><b>В этой теме</b>{material.previous && <Link to={`/materials/${material.previous.id}`}>← {material.previous.title}</Link>}{material.next && <Link to={`/materials/${material.next.id}`}>{material.next.title} →</Link>}{!material.next && <Link className={`button secondary ${styles.practiceLink}`} to={`/tasks?topicId=${material.topicId}`}>К практическим заданиям →</Link>}</aside></div></Layout>;
 }
 
 export function TasksPage() {
+  const location = useLocation();
   const [query, setQuery] = useState('');
   const [difficulty, setDifficulty] = useState('');
   const [status, setStatus] = useState('');
-  const [topicId, setTopicId] = useState('');
+  const [topicId, setTopicId] = useState(() => new URLSearchParams(location.search).get('topicId') ?? '');
   const taskPath = useMemo(() => {
     const params = new URLSearchParams();
     if (difficulty) params.set('difficulty', difficulty);
